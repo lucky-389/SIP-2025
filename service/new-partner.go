@@ -7,7 +7,7 @@ import (
 	"project/gitlab"
 )
 
-func Create_partner(config *config.Config) {
+func Create_partner(config *config.Config) error {
 	fmt.Println("Creating values.yaml file...")
 	Domain := "https://" + config.Domain
 	doc := &yaml.Node{Kind: yaml.DocumentNode,
@@ -90,8 +90,8 @@ func Create_partner(config *config.Config) {
 	}
 	err := gitlab.Create_repository(config, *doc)
 	if err != nil {
-		fmt.Println("Error creating values.yaml file:", err)
-		return
+		return fmt.Errorf("error creating repository: %w", err)
 	}
 	fmt.Println("New partner created successfully with values.yaml file at", config.FilePath)
+	return nil
 }

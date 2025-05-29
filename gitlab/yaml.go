@@ -47,16 +47,48 @@ func Update_repository(config *config.Config, root yaml.Node) error {
 	if resp.StatusCode == http.StatusOK || resp.StatusCode == http.StatusCreated {
 		fmt.Println("License key updated successfully")
 	} else {
-		fmt.Printf("Failed to update license key: %s\n", resp.Status)
+		return fmt.Errorf("failed to update file: %s", resp.Status)
+	}
+	return nil
+}
+
+func ifPresent(config *config.Config) error {
+	// Check if the file already exists in the repository
+	var checkUrl string = fmt.Sprintf("https://gitlab.com/api/v4/projects/%s/repository/files/%s?ref=%s", string(config.ProjectID), url.PathEscape(config.FilePath), config.BranchName)
+	req, err := http.NewRequest("GET", checkUrl, nil)
+	if err != nil {
+		return fmt.Errorf("error creating request: %w", err)
+	}
+	req.Header.Set("Private-Token", config.AccessToken)
+
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("error sending request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusOK {
+		return fmt.Errorf("file already exists at %s", config.FilePath)
+	}
+	if resp.StatusCode != http.StatusNotFound {
+		return fmt.Errorf("failed to check file existence: %s", resp.Status)
 	}
 	return nil
 }
 
 func Create_repository(config *config.Config, root yaml.Node) error {
+	// Check if the file already exists
+	err := ifPresent(config)
+	fmt.Println(err)
+	if err != nil {
+		return fmt.Errorf("error checking file existence: %w", err)
+	}
+
 	var buf bytes.Buffer
 	encoder := yaml.NewEncoder(&buf)
 	encoder.SetIndent(2) // Set indentation for better readability
-	err := encoder.Encode(&root)
+	err = encoder.Encode(&root)
 	if err != nil {
 		return fmt.Errorf("error encoding YAML: %w", err)
 	}
@@ -86,9 +118,9 @@ func Create_repository(config *config.Config, root yaml.Node) error {
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusOK || resp.StatusCode == http.StatusCreated {
-		fmt.Println("new file created successfully")
+		fmt.Println("New partner created successfully with values.yaml file at", config.FilePath)
 	} else {
-		fmt.Printf("Failed to create file key: %s\n", resp.Status)
+		return fmt.Errorf("failed to create file: %s", resp.Status)
 	}
 	return nil
 }

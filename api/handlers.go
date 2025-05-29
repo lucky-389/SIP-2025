@@ -10,29 +10,30 @@ import (
 	"github.com/golang-jwt/jwt/v4"
 )
 
-type updateInput struct {
-	LicenseKey string `json:"licenseKey"`
-}
-type createInput struct {
+
+type Input struct {
 	LicenseKey string `json:"licenseKey"`
 	Domain string `json:"domain"`
 }
 
-func parseDomain(config *config.Config)(string, error) {
+func checkDomain(config *config.Config)(error) {
 
 	token, _, err := jwt.NewParser().ParseUnverified(string(config.LicenseKey), jwt.MapClaims{})
     if err != nil {
-        return "", fmt.Errorf("failed to parse token: %w", err)
+        return fmt.Errorf("failed to parse license key: %v", err)
     }
 	claims, ok := token.Claims.(jwt.MapClaims)
 	if !ok {
-		return "", fmt.Errorf("invalid claims")
+		return fmt.Errorf("failed to parse claims from license key")
 	}
 	domain, ok := claims["domain"].(string)
 	if !ok {
-		return "", fmt.Errorf("domain not found in claims")
+		return fmt.Errorf("domain not found in license key claims")
 	}
-	return domain, nil
+	if (domain != config.Domain) {
+		return fmt.Errorf("domain in license key does not match the provided domain")
+	}
+	return nil
 }
 
 func update_filePath(config *config.Config) {
@@ -46,7 +47,7 @@ func update_filePath(config *config.Config) {
 		folder = strings.TrimSuffix(folder, ".sprinklr.com")
 		folder = strings.TrimPrefix(folder, "cobrowse-")
 	}
-	config.FilePath = folder + "/values.yaml"
+	config.FilePath = "releases/" + folder + "/values.yaml"
 }
 
 func CreatePartnerHandler(c *gin.Context) {
@@ -56,7 +57,7 @@ func CreatePartnerHandler(c *gin.Context) {
 		c.JSON(500, gin.H{"error": "Failed to load configuration"})
 		return
 	}
-	var input createInput
+	var input Input
 	err = c.ShouldBindJSON(&input)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -64,20 +65,17 @@ func CreatePartnerHandler(c *gin.Context) {
 	}
 	config.LicenseKey = input.LicenseKey
 	config.Domain = input.Domain
-	domain, err := parseDomain(&config)
-	update_filePath(&config)
+	err = checkDomain(&config)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error parsing domain": err.Error()})
 		return
 	}
-	if (domain != config.Domain) {
-		fmt.Println((domain))
-		fmt.Println((config.Domain))
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Domain in license key does not match the provided domain"})
+	update_filePath(&config)
+	err = service.Create_partner(&config)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("Failed to create partner: %v", err)})
 		return
 	}
-
-	service.Create_partner(&config)
 	c.JSON(http.StatusOK, gin.H{"message": "New partner created successfully"})
 }
 
@@ -87,20 +85,24 @@ func UpdateLicenseHandler(c *gin.Context) {
 		c.JSON(500, gin.H{"error": "Failed to load configuration"})
 		return
 	}
-	var input updateInput
+	var input Input
 	err = c.ShouldBindJSON(&input)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 	config.LicenseKey = input.LicenseKey
-	domain, err := parseDomain(&config)
+	config.Domain = input.Domain
+	err = checkDomain(&config)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error parsing domain": err.Error()})
 		return
 	}
-	config.Domain = domain
 	update_filePath(&config)
-	service.Update_license(&config)
+	err = service.Update_license(&config)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("Failed to update license key: %v", err)})
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{"message": "License key updated successfully"})
 }

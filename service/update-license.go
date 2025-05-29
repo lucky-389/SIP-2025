@@ -6,13 +6,16 @@ import (
 	"project/gitlab"
 )
 
-func Update_license(config *config.Config) {
+func Update_license(config *config.Config) error {
 	// Update the license key in the values.yaml file
 	fmt.Println("Updating license key...")
 	root, err := gitlab.Get_yaml(config)
 	if err != nil {
-		fmt.Println("Error fetching YAML file:", err)
-		return
+		return fmt.Errorf("error getting YAML file: %w", err)
+	}
+	// Domain check
+	if (("https://" + config.Domain) != root.Content[0].Content[3].Value) {
+		return fmt.Errorf("provided domain does not match the one in the values.yaml file")
 	}
 	// Here i know the indexes of the nodes, but you can also iterate through the nodes to find the one you want to update
 	root.Content[0].Content[7].Value = config.LicenseKey // Update the license key
@@ -26,8 +29,8 @@ func Update_license(config *config.Config) {
 	// Update the repository with the new content
 	err = gitlab.Update_repository(config, root)
 	if err != nil {
-		fmt.Println("Error updating repository:", err)
-		return
+		return fmt.Errorf("error updating repository: %w", err)
 	}
 	fmt.Println("License key updated successfully")
+	return nil
 }
