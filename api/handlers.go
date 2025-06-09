@@ -16,18 +16,18 @@ type Input struct {
 	Domain string `json:"domain"`
 }
 
-func checkDomain(config *config.Config)(error) {
+func validateDomain(config *config.Config)(error) {
 
 	token, _, err := jwt.NewParser().ParseUnverified(string(config.LicenseKey), jwt.MapClaims{})
-    if err != nil {
+    if (err != nil) {
         return fmt.Errorf("failed to parse license key: %v", err)
     }
 	claims, ok := token.Claims.(jwt.MapClaims)
-	if !ok {
+	if (!ok) {
 		return fmt.Errorf("failed to parse claims from license key")
 	}
 	domain, ok := claims["domain"].(string)
-	if !ok {
+	if (!ok) {
 		return fmt.Errorf("domain not found in license key claims")
 	}
 	if (domain != config.Domain) {
@@ -36,43 +36,56 @@ func checkDomain(config *config.Config)(error) {
 	return nil
 }
 
-func update_filePath(config *config.Config) {
+func setFilePath(config *config.Config) (error) {
 	// Determine the folder based on the domain
 	var folder string = config.Domain
-	folder = strings.TrimPrefix(folder, "https://")
+	if (strings.HasPrefix(folder, "https://")) {
+		folder = strings.TrimPrefix(folder, "https://")
+	}
+
 	if (strings.HasSuffix(folder, "cobrowse.sprinklr.com")) {
 		folder = strings.TrimSuffix(folder, "cobrowse.sprinklr.com")
 		folder = folder + "app1"
-	} else {
+	} else if (strings.HasSuffix(folder, ".sprinklr.com") && strings.HasPrefix(folder, "cobrowse-")) {
 		folder = strings.TrimSuffix(folder, ".sprinklr.com")
 		folder = strings.TrimPrefix(folder, "cobrowse-")
+	} else {
+		
+		return fmt.Errorf("invalid domain")
 	}
+	config.ReleaseName = folder
 	config.FilePath = "releases/" + folder + "/values.yaml"
+
+	return nil
 }
 
 func CreatePartnerHandler(c *gin.Context) {
 	fmt.Println("Creating new partner...")
-	config, err := config.Load()
-	if err != nil {
-		c.JSON(500, gin.H{"error": "Failed to load configuration"})
+	config := config.Load()
+
+	var input Input
+	err := c.ShouldBindJSON(&input)
+	if (err != nil) {
+		c.JSON(http.StatusBadRequest, gin.H{"error parsing input": err.Error()})
 		return
 	}
-	var input Input
-	err = c.ShouldBindJSON(&input)
-	if err != nil {
+	// Validate the input
+	config.LicenseKey = input.LicenseKey
+	config.Domain = input.Domain
+	err = validateDomain(&config)
+	if (err != nil) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	config.LicenseKey = input.LicenseKey
-	config.Domain = input.Domain
-	err = checkDomain(&config)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error parsing domain": err.Error()})
+
+	err = setFilePath(&config)
+	if (err != nil) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	update_filePath(&config)
+
 	err = service.Create_partner(&config)
-	if err != nil {
+	if (err != nil) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("Failed to create partner: %v", err)})
 		return
 	}
@@ -80,27 +93,31 @@ func CreatePartnerHandler(c *gin.Context) {
 }
 
 func UpdateLicenseHandler(c *gin.Context) {
-	config, err := config.Load()
-	if err != nil {
-		c.JSON(500, gin.H{"error": "Failed to load configuration"})
+	config := config.Load()
+
+	var input Input
+	err := c.ShouldBindJSON(&input)
+	if (err != nil) {
+		c.JSON(http.StatusBadRequest, gin.H{"error parsing input": err.Error()})
 		return
 	}
-	var input Input
-	err = c.ShouldBindJSON(&input)
-	if err != nil {
+	// Validate the input
+	config.LicenseKey = input.LicenseKey
+	config.Domain = input.Domain
+	err = validateDomain(&config)
+	if (err != nil) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	config.LicenseKey = input.LicenseKey
-	config.Domain = input.Domain
-	err = checkDomain(&config)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error parsing domain": err.Error()})
+
+	err = setFilePath(&config)
+	if (err != nil) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	update_filePath(&config)
+
 	err = service.Update_license(&config)
-	if err != nil {
+	if (err != nil) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("Failed to update license key: %v", err)})
 		return
 	}

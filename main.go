@@ -8,7 +8,6 @@ import (
 
 func main() {
 	fmt.Println("Starting the server...")
-	// config := config.Load()
 	router := gin.Default()
 	// New partner creation endpoint
 	router.POST("/create-partner", api.CreatePartnerHandler)

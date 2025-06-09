@@ -2,13 +2,22 @@ package service
 
 import (
 	"fmt"
+	"strconv"
 	"gopkg.in/yaml.v3"
 	"project/config"
 	"project/gitlab"
+	"project/helm"
+	"project/mongo"
 )
 
 func Create_partner(config *config.Config) error {
 	fmt.Println("Creating values.yaml file...")
+
+	err := mongo.UpdateRedisMongo(config)
+	if err != nil {
+		return fmt.Errorf("error connecting to MongoDB: %w", err)
+	}
+
 	Domain := "https://" + config.Domain
 	doc := &yaml.Node{Kind: yaml.DocumentNode,
 		Content: []*yaml.Node{
@@ -28,11 +37,11 @@ func Create_partner(config *config.Config) error {
 					{Kind: yaml.ScalarNode, Value: "streamingUrlTemplate"},
 					{Kind: yaml.ScalarNode, Value: Domain, Style: yaml.DoubleQuotedStyle},
 					{Kind: yaml.ScalarNode, Value: "mongodb"},
-					{Kind: yaml.ScalarNode, Value: "qa6-cobrowse-mongo1.sprinklr.com:53421,qa6-cobrowse-mongo2.sprinklr.com:53421", Style: yaml.DoubleQuotedStyle},
+					{Kind: yaml.ScalarNode, Value: config.MongoDB, Style: yaml.DoubleQuotedStyle},
 					{Kind: yaml.ScalarNode, Value: "redis"},
-					{Kind: yaml.ScalarNode, Value: Domain, Style: yaml.DoubleQuotedStyle},
+					{Kind: yaml.ScalarNode, Value: config.RedisUrl, Style: yaml.DoubleQuotedStyle},
 					{Kind: yaml.ScalarNode, Value: "redisDBNo"},
-					{Kind: yaml.ScalarNode, Value: "1", Style: yaml.DoubleQuotedStyle},
+					{Kind: yaml.ScalarNode, Value: strconv.Itoa(config.RedisDBNo), Style: yaml.DoubleQuotedStyle},
 					{Kind: yaml.ScalarNode, Value: "accountCreators"},
 					{Kind: yaml.ScalarNode, Value: ".*@sprinklr.com", Style: yaml.DoubleQuotedStyle},
 					{Kind: yaml.ScalarNode, Value: "superUsers"},
@@ -88,10 +97,16 @@ func Create_partner(config *config.Config) error {
 			},
 		},
 	}
-	err := gitlab.Create_repository(config, *doc)
+	err = gitlab.Create_repository(config, *doc)
 	if err != nil {
 		return fmt.Errorf("error creating repository: %w", err)
 	}
+
+	err = helm.CreateHelmPod(config)
+	if err != nil {
+		return fmt.Errorf("error creating helm chart: %w", err)
+	}
 	fmt.Println("New partner created successfully with values.yaml file at", config.FilePath)
+
 	return nil
 }
