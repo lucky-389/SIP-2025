@@ -2,23 +2,25 @@ package service
 
 import (
 	"fmt"
+	"log"
 	"strconv"
+
+	"context"
+	"time"
+
+	"project/internal/config"
+	"project/internal/gitlab"
+
+	"project/internal/helm"
+
 	"gopkg.in/yaml.v3"
-	"project/config"
-	"project/gitlab"
-	"project/helm"
-	"project/mongo"
 )
 
-func Create_partner(config *config.Config) error {
-	fmt.Println("Creating values.yaml file...")
+func createValuesNode(cfg *config.Config) (*yaml.Node) {
 
-	err := mongo.UpdateRedisMongo(config)
-	if err != nil {
-		return fmt.Errorf("error connecting to MongoDB: %w", err)
-	}
+	Domain := "https://" + cfg.Domain
 
-	Domain := "https://" + config.Domain
+	// Create a new YAML document with the provided values
 	doc := &yaml.Node{Kind: yaml.DocumentNode,
 		Content: []*yaml.Node{
 			{Kind: yaml.MappingNode,
@@ -31,17 +33,17 @@ func Create_partner(config *config.Config) error {
 					{Kind: yaml.ScalarNode, Value: "controlUrlTemplate"},
 					{Kind: yaml.ScalarNode, Value: Domain, Style: yaml.DoubleQuotedStyle},
 					{Kind: yaml.ScalarNode, Value: "licenseKey"},
-					{Kind: yaml.ScalarNode, Value: config.LicenseKey, Style: yaml.DoubleQuotedStyle},
+					{Kind: yaml.ScalarNode, Value: cfg.LicenseKey, Style: yaml.DoubleQuotedStyle},
 					{Kind: yaml.ScalarNode, Value: "streamingLocateUrl"},
 					{Kind: yaml.ScalarNode, Value: Domain, Style: yaml.DoubleQuotedStyle},
 					{Kind: yaml.ScalarNode, Value: "streamingUrlTemplate"},
 					{Kind: yaml.ScalarNode, Value: Domain, Style: yaml.DoubleQuotedStyle},
 					{Kind: yaml.ScalarNode, Value: "mongodb"},
-					{Kind: yaml.ScalarNode, Value: config.MongoDB, Style: yaml.DoubleQuotedStyle},
+					{Kind: yaml.ScalarNode, Value: cfg.CobrowseMongoDbUrl, Style: yaml.DoubleQuotedStyle},
 					{Kind: yaml.ScalarNode, Value: "redis"},
-					{Kind: yaml.ScalarNode, Value: config.RedisUrl, Style: yaml.DoubleQuotedStyle},
+					{Kind: yaml.ScalarNode, Value: cfg.CobrowseRedisUrl, Style: yaml.DoubleQuotedStyle},
 					{Kind: yaml.ScalarNode, Value: "redisDBNo"},
-					{Kind: yaml.ScalarNode, Value: strconv.Itoa(config.RedisDBNo), Style: yaml.DoubleQuotedStyle},
+					{Kind: yaml.ScalarNode, Value: strconv.Itoa(cfg.CobrowseRedisDbNo), Style: yaml.DoubleQuotedStyle},
 					{Kind: yaml.ScalarNode, Value: "accountCreators"},
 					{Kind: yaml.ScalarNode, Value: ".*@sprinklr.com", Style: yaml.DoubleQuotedStyle},
 					{Kind: yaml.ScalarNode, Value: "superUsers"},
@@ -55,12 +57,12 @@ func Create_partner(config *config.Config) error {
 					{Kind: yaml.ScalarNode, Value: "1", Tag: "!!int"},
 
 					{Kind: yaml.ScalarNode, Value: "ingressHosts", HeadComment: "\n"},
-					{Kind: yaml.SequenceNode, Tag:  "!!seq",
+					{Kind: yaml.SequenceNode, Tag: "!!seq",
 						Content: []*yaml.Node{
-							{Kind: yaml.MappingNode, Tag:  "!!map",
+							{Kind: yaml.MappingNode, Tag: "!!map",
 								Content: []*yaml.Node{
-									{Kind: yaml.ScalarNode, Value: "host",Tag: "!!str"},
-									{Kind: yaml.ScalarNode,Value: Domain, Tag: "!!str"},
+									{Kind: yaml.ScalarNode, Value: "host", Tag: "!!str"},
+									{Kind: yaml.ScalarNode, Value: Domain, Tag: "!!str"},
 								},
 							},
 						},
@@ -97,16 +99,46 @@ func Create_partner(config *config.Config) error {
 			},
 		},
 	}
-	err = gitlab.Create_repository(config, *doc)
-	if err != nil {
-		return fmt.Errorf("error creating repository: %w", err)
+
+	return doc
+}
+
+
+// SetupPartner initializes a new partner by creating a values.yaml file in the GitLab repository
+func SetupPartner(cfg *config.Config) error {
+	log.Println("Creating values.yaml file...")
+
+	// validate the domain
+	err := validateDomain(cfg)
+	if (err != nil) {
+		return err
+	}
+	// validate the partner ID
+	err = validatePartnerId(cfg)
+	if (err != nil) {
+		return err
+	}
+	// setup the path to the values.yaml file
+	err = setFilePath(cfg)
+	if (err != nil) {
+		return fmt.Errorf("error setting file path: %w", err)
 	}
 
-	err = helm.CreateHelmPod(config)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	doc := createValuesNode(cfg)
+
+	err = gitlab.DeployValuesFile(cfg, doc)
+	if (err != nil) {
+		return fmt.Errorf("error in deploying values.yaml file: %w", err)
+	}
+
+	_, err = helm.InstallRelease(ctx, cfg)
 	if err != nil {
 		return fmt.Errorf("error creating helm chart: %w", err)
 	}
-	fmt.Println("New partner created successfully with values.yaml file at", config.FilePath)
+	log.Println("New partner created successfully with values.yaml file at", cfg.GitlabFilePath)
 
 	return nil
 }

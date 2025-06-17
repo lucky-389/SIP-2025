@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cobrowse Automation Backend Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            background-color: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            max-width: 800px;
+            margin: 30px auto;
+        }
+        h1, h2 {
+            color: #0056b3;
+            text-align: center;
+        }
+        .section {
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-radius: 6px;
+            background-color: #fdfdfd;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"] {
+            width: calc(100% - 22px);
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.2s;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #responseDisplay {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e9ecef;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            white-space: pre-wrap; /* Preserve whitespace and line breaks */
+            font-family: monospace;
+            min-height: 100px;
+            overflow-y: auto;
+        }
+        .success {
+            color: green;
+        }
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Cobrowse Automation Backend Demo</h1>
+        <p style="text-align: center;">Send requests to your Go backend.</p>
+
+        <hr>
+
+        <div class="section">
+            <h2>Setup Partner</h2>
+            <div class="form-group">
+                <label for="setupLicenseKey">License Key:</label>
+                <input type="text" id="setupLicenseKey" value="lic-123-test">
+            </div>
+            <div class="form-group">
+                <label for="setupDomain">Domain:</label>
+                <input type="text" id="setupDomain" value="example.com">
+            </div>
+            <div class="form-group">
+                <label for="setupPartnerId">Partner ID:</label>
+                <input type="text" id="setupPartnerId" value="partner-xyz">
+            </div>
+            <button id="setupPartnerBtn">Setup Partner</button>
+        </div>
+
+        <div class="section">
+            <h2>Update License</h2>
+            <div class="form-group">
+                <label for="updateLicenseKey">License Key:</label>
+                <input type="text" id="updateLicenseKey" value="lic-456-new">
+            </div>
+            <div class="form-group">
+                <label for="updateDomain">Domain:</label>
+                <input type="text" id="updateDomain" value="example.com">
+            </div>
+            <button id="updateLicenseBtn">Update License</button>
+        </div>
+
+        <hr>
+
+        <h2>Backend Response:</h2>
+        <pre id="responseDisplay"></pre>
+    </div>
+
+    <script>
+        // --- Configuration ---
+        // IMPORTANT: Replace with the actual URL of your Go backend server
+        // If your Go server is running on localhost:8080, use that.
+        // If it's deployed, use the public URL.
+        const BACKEND_URL = 'http://localhost:8080'; 
+
+        // --- Helper Function to send requests ---
+        async function sendRequest(endpoint, data) {
+            const fullUrl = `${BACKEND_URL}${endpoint}`;
+            const responseDisplay = document.getElementById('responseDisplay');
+            responseDisplay.textContent = 'Sending request...';
+            responseDisplay.className = ''; // Clear previous status
+
+            try {
+                const response = await fetch(fullUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        // Add any other headers your backend might need (e.g., Authorization)
+                        // 'Authorization': 'Bearer your-auth-token' 
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const responseText = await response.text(); // Get raw text first
+
+                if (!response.ok) {
+                    // If response.ok is false (e.g., 4xx or 5xx status codes)
+                    responseDisplay.className = 'error';
+                    try {
+                        const errorJson = JSON.parse(responseText);
+                        responseDisplay.textContent = `Error (${response.status} ${response.statusText}):\n${JSON.stringify(errorJson, null, 2)}`;
+                    } catch (parseError) {
+                        // If response is not JSON
+                        responseDisplay.textContent = `Error (${response.status} ${response.statusText}):\n${responseText}`;
+                    }
+                    console.error('Backend error:', response.status, response.statusText, responseText);
+                } else {
+                    responseDisplay.className = 'success';
+                    try {
+                        const successJson = JSON.parse(responseText);
+                        responseDisplay.textContent = `Success (${response.status} ${response.statusText}):\n${JSON.stringify(successJson, null, 2)}`;
+                    } catch (parseError) {
+                         // If response is not JSON
+                        responseDisplay.textContent = `Success (${response.status} ${response.statusText}):\n${responseText}`;
+                    }
+                    console.log('Backend success:', response.status, response.statusText, responseText);
+                }
+            } catch (error) {
+                // Network errors, CORS errors, etc.
+                responseDisplay.className = 'error';
+                responseDisplay.textContent = `Network Error: ${error.message}. Check if backend is running and CORS is configured.`;
+                console.error('Network or fetch error:', error);
+            }
+        }
+
+        // --- Event Listeners for Buttons ---
+
+        document.getElementById('setupPartnerBtn').addEventListener('click', () => {
+            const licenseKey = document.getElementById('setupLicenseKey').value;
+            const domain = document.getElementById('setupDomain').value;
+            const partnerId = document.getElementById('setupPartnerId').value;
+
+            const data = {
+                licenseKey: licenseKey,
+                domain: domain,
+                partnerId: partnerId
+            };
+            sendRequest('/cobrowse-setup-for-partner', data);
+        });
+
+        document.getElementById('updateLicenseBtn').addEventListener('click', () => {
+            const licenseKey = document.getElementById('updateLicenseKey').value;
+            const domain = document.getElementById('updateDomain').value;
+
+            const data = {
+                licenseKey: licenseKey,
+                domain: domain
+            };
+            sendRequest('/license-update-for-partner', data);
+        });
+    </script>
+</body>
+</html>
