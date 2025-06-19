@@ -14,8 +14,7 @@ import (
 
 // InstallRelease installs a Helm release for a partner.
 func InstallRelease(ctx context.Context, cfg *config.Config) (*release.Release, error) {
-	log.Printf("Installing Helm chart for partner '%s' (release: %s) in namespace '%s'...",
-		cfg.PartnerId, cfg.ReleaseName, cfg.K8sClusterNamespace)
+	log.Printf("Installing Helm chart for partner '%s' (release: %s) in namespace '%s'...", cfg.PartnerId, cfg.ReleaseName, cfg.K8sClusterNamespace)
 
 	chart, err := LoadChartFromPath(cfg.HelmChartPath)
 	if err != nil {

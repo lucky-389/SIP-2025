@@ -49,3 +49,10 @@ func MergeReleaseValues(cfg *config.Config) (map[string]interface{}, error) {
 	}
 	return vals, nil
 }
+
+// copy the helm chart from gitlab repository to the local filesystem
+// func CopyChartFromGitlab(cfg *config.Config) (error) {
+
+	
+
+// }

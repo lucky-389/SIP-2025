@@ -45,8 +45,9 @@ type CreateMergeRequestPayload struct {
 	Labels             string `json:"labels,omitempty"`
 	RemoveSourceBranch bool   `json:"remove_source_branch,omitempty"`
 	Squash             bool   `json:"squash,omitempty"`
-	Automerge          bool   `json:"merge_when_pipeline_succeeds,omitempty"`
-	ApprovalsBeforeMerge int   `json:"approvals_before_merge,omitempty"`
+	// Automerge          bool   `json:"merge_when_pipeline_succeeds,omitempty"`
+	// AutoMergeStrategy string `json:"auto_merge_strategy,omitempty"`
+	// ApprovalsBeforeMerge int   `json:"approvals_before_merge,omitempty"`
 }
 
 // CreateMergeRequestResponse defines the structure of the successful response from GitLab.
@@ -57,6 +58,65 @@ type CreateMergeRequestResponse struct {
 	Title     string `json:"title"`
 	WebURL    string `json:"web_url"`
 	State     string `json:"state"`
+	MergeStatus string `json:"merge_status"`
+}
+
+// after RaiseMergeRequest returns mrResponse…
+func AutoMergeMR(cfg *config.Config, mrIID int) (error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	url := fmt.Sprintf("%s/projects/%s/merge_requests/%d/merge?merge_when_pipeline_succeeds=true", cfg.GitlabBaseUrl, cfg.GitlabProjectID, mrIID)
+
+	req, err := http.NewRequestWithContext(ctx, "PUT", url, nil)
+	if (err != nil) {
+		return fmt.Errorf("creating auto-merge request: %w", err)
+	}
+	req.Header.Set("Private-Token", cfg.GitlabAccessToken)
+	req.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	if (err != nil) {
+		return fmt.Errorf("auto-merge request failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if (resp.StatusCode >= 300) {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("auto-merge failed (status %s): %s", resp.Status, string(body))
+	}
+	return nil
+}
+
+func GetMergeRequest(cfg *config.Config, mrIID int) (*CreateMergeRequestResponse, error) {
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	url := fmt.Sprintf("%s/projects/%s/merge_requests/%d", cfg.GitlabBaseUrl, cfg.GitlabProjectID, mrIID)
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if (err != nil) {
+		return nil, fmt.Errorf("creating merge request GET request: %w", err)
+	}
+	req.Header.Set("Private-Token", cfg.GitlabAccessToken)
+	req.Header.Set("Content-Type", "application/json")
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	if (err != nil) {
+		return nil, fmt.Errorf("getting merge request: %w", err)
+	}
+	defer resp.Body.Close()
+	if (resp.StatusCode != http.StatusOK) {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("failed to get merge request (status %s): %s", resp.Status, string(body))
+	}
+	var mrResponse CreateMergeRequestResponse
+	err = json.NewDecoder(resp.Body).Decode(&mrResponse)
+	if (err != nil) {
+		return nil, fmt.Errorf("failed to decode merge request response: %w", err)
+	}
+	return &mrResponse, nil
 }
 
 // RaiseMergeRequest creates a new merge request in GitLab.
@@ -71,15 +131,14 @@ func RaiseMergeRequest(cfg *config.Config, sourceBranch string, targetBranch str
 		Description:        description,
 		RemoveSourceBranch: true,
 		Squash:             true,
-		Automerge:          true, // This field is not correct for GitLab API
-		ApprovalsBeforeMerge: 0, // Set to 1 to require at least one approval
+		// Automerge:          true, // This field is not correct for GitLab API
+		// AutoMergeStrategy: "merge_when_pipeline_succeeds", // This is the correct field for GitLab
+		// ApprovalsBeforeMerge: 0, // Set to 1 to require at least one approval
 	}
 
 	// fmt.Println("Automerge: ", payload.Automerge) // Not needed
 
-	apiURL := fmt.Sprintf("%s/projects/%s/merge_requests",
-		cfg.GitlabBaseUrl,
-		cfg.GitlabProjectID)
+	apiURL := fmt.Sprintf("%s/projects/%s/merge_requests", cfg.GitlabBaseUrl, cfg.GitlabProjectID)
 
 	requestBody, err := json.Marshal(payload)
 	if (err != nil) {
@@ -115,6 +174,10 @@ func RaiseMergeRequest(cfg *config.Config, sourceBranch string, targetBranch str
 	if (err != nil) {
 		return nil, fmt.Errorf("failed to unmarshal GitLab MR API response: %w", err)
 	}
+
+	// FOR TESTING ONLY
+	fmt.Printf("merge status: %s\n", mrResponse.MergeStatus)
+	// FOR TESTING ONLY
 
 	return &mrResponse, nil
 }

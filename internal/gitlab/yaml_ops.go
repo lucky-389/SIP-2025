@@ -94,7 +94,23 @@ func DeployValuesFile(cfg *cfg.Config, valuesRoot *yaml.Node) error {
 	if (err != nil) {
 		return fmt.Errorf("failed to raise merge request for new values.yaml: %w", err)
 	}
-	log.Printf("Merge Request #%d (IID: !%d) created successfully: %s", mr.ID, mr.IID, mr.WebURL)
+
+	for (true) {
+		mr, err = GetMergeRequest(cfg, mr.IID)
+		if (err != nil) {
+			return fmt.Errorf("failed to retrieve merge request: %w", err)
+		}
+		if (mr.MergeStatus == "can_be_merged") {
+			break
+		}
+	}
+
+	err = AutoMergeMR(cfg, mr.IID)
+	if (err != nil) {
+		return fmt.Errorf("failed to auto-merge merge request: %w", err)
+	}
+
+	log.Printf("Merge Request successfully raised and merged to deploy values.yaml for partner %s", cfg.PartnerId)
 
 	log.Println("Orchestration for values.yaml deployment completed successfully via Merge Request.")
 	return nil
@@ -136,16 +152,6 @@ func UpdateValuesFile(cfg *cfg.Config, valuesRoot *yaml.Node) error {
 	sourceBranch := fmt.Sprintf("update-cobrowse-license-%s", cfg.ReleaseName)
 	log.Printf("Calculated new source branch: %s", sourceBranch)
 
-	// log.Printf("Creating source branch '%s' from '%s'...", sourceBranch, targetBranch)
-	// _, err = CreateBranch(ctx, cfg, CreateBranchPayload{
-	// 	Branch: sourceBranch,
-	// 	Ref:    targetBranch,
-	// })
-	// if (err != nil) {
-	// 	return fmt.Errorf("failed to create source branch '%s': %w", sourceBranch, err)
-	// }
-	// log.Printf("Source branch '%s' created successfully.", sourceBranch)
-
 	commitMessage := fmt.Sprintf("fix: Update license key for partner %s (ID: %s)", cfg.Domain, cfg.PartnerId)
 	log.Printf("Committing values.yaml update to branch '%s'...", sourceBranch)
 	_, err = CommitFileUpdate(ctx, cfg, CreateCommitPayload{
@@ -174,7 +180,22 @@ func UpdateValuesFile(cfg *cfg.Config, valuesRoot *yaml.Node) error {
 	if (err != nil) {
 		return fmt.Errorf("failed to raise merge request for values.yaml update: %w", err)
 	}
-	log.Printf("Merge Request #%d (IID: !%d) created successfully: %s", mr.ID, mr.IID, mr.WebURL)
+
+	for (true) {
+		mr, err = GetMergeRequest(cfg, mr.IID)
+		if (err != nil) {
+			return fmt.Errorf("failed to retrieve merge request: %w", err)
+		}
+		if (mr.MergeStatus == "can_be_merged") {
+			break
+		}
+	}
+
+	err = AutoMergeMR(cfg, mr.IID)
+	if (err != nil) {
+		return fmt.Errorf("failed to auto-merge merge request: %w", err)
+	}
+	log.Printf("merge request successfully raised and merged to update license key for partner %s", cfg.PartnerId)
 
 	log.Println("Orchestration for values.yaml update completed successfully via Merge Request.")
 	return nil
