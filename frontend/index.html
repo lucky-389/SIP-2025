@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cobrowse Automation Backend Demo</title>
-    <style>
+    <link rel="stylesheet" href="styles.css">
+    <!-- <style>
         body {
             font-family: Arial, sans-serif;
             margin: 20px;
@@ -76,7 +77,7 @@
         .error {
             color: red;
         }
-    </style>
+    </style> -->
 </head>
 <body>
     <div class="container">
@@ -89,15 +90,15 @@
             <h2>Setup Partner</h2>
             <div class="form-group">
                 <label for="setupLicenseKey">License Key:</label>
-                <input type="text" id="setupLicenseKey" value="lic-123-test">
+                <input type="text" id="setupLicenseKey" value="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NjE4Njg4MDAsImlhdCI6MTcyNjc0OTc1NywibGltaXRzIjp7Im1lbWJlcnMiOjEwLCJwbGF0Zm9ybXMiOlsiaW9zIiwiYW5kcm9pZCIsIndlYiIsIndpbmRvd3MiLCJtYWNvcyJdfSwiZG9tYWluIjoicWE2LWNvYnJvd3NlLnNwcmlua2xyLmNvbSIsImlzcyI6ImNvYnJvd3NlLmlvIn0.MZz8BAh-W35aCHiv5Tw-C7A0KdDmwN4OPXbRDPoZhziDl6DlvlTtVn8kr3ITNR8_3j9Wxd009cqCRBgGdLRQ-_HCB8jamnKcWjcm5bseEdoiUGNq2gsBlXam37Wbqldm2IK0JU5YX-GQvkDgQBjJzRUAkO-DDdqy3BEZ853akkkRKBV3MQeJ9vG_Dl39OlBIKIGZulzgn2FJ1zcO_PDSmmZS2tFZhu1QqSGuPh835KZy673o3uY7JpWdYpI8tRA6cf0QjwQ-PuXtNPaZnpSl23OrpBf24cOTNK_siapKvSStPgBH-h-iGfVRalcSY0YQTJCPrj-PtWJBCnG23CFOKg">
             </div>
             <div class="form-group">
                 <label for="setupDomain">Domain:</label>
-                <input type="text" id="setupDomain" value="example.com">
+                <input type="text" id="setupDomain" value="qa6-cobrowse.sprinklr.com">
             </div>
             <div class="form-group">
                 <label for="setupPartnerId">Partner ID:</label>
-                <input type="text" id="setupPartnerId" value="partner-xyz">
+                <input type="text" id="setupPartnerId" value="12345">
             </div>
             <button id="setupPartnerBtn">Setup Partner</button>
         </div>
@@ -121,88 +122,95 @@
         <pre id="responseDisplay"></pre>
     </div>
 
-    <script>
-        // --- Configuration ---
-        // IMPORTANT: Replace with the actual URL of your Go backend server
-        // If your Go server is running on localhost:8080, use that.
-        // If it's deployed, use the public URL.
-        const BACKEND_URL = 'http://localhost:8080'; 
+    <!-- <script src="scripts.js"></script> -->
 
-        // --- Helper Function to send requests ---
-        async function sendRequest(endpoint, data) {
-            const fullUrl = `${BACKEND_URL}${endpoint}`;
-            const responseDisplay = document.getElementById('responseDisplay');
-            responseDisplay.textContent = 'Sending request...';
-            responseDisplay.className = ''; // Clear previous status
+
+    <script>
+        // —──────────── CONFIG ────────────
+
+        // 1) Your Jenkins base URL (protocol + host[:port]):
+        const JENKINS_BASE = 'http://localhost:8080';
+
+        // 2) The exact name of your pipeline job in Jenkins:
+        const JOB_NAME     = 'Cobrowse-Automation';
+
+        // 3) The remote trigger token you configured on that job:
+        const TOKEN        = 'my-secret-token';      
+
+        // 4) The Jenkins user + API token you generated:
+        //    Replace 'frontend-trigger' with your username,
+        //    and 'abcd1234...' with the API token you copied.
+        const AUTH_HEADER_VALUE = 'Basic ' + btoa('girvar:11bba846aa31371342159146a6f81ea44b');
+
+        // Build URL templates:
+        const BUILD_URL = `${JENKINS_BASE}/job/${JOB_NAME}/buildWithParameters`;
+        const CRUMB_URL = `${JENKINS_BASE}/crumbIssuer/api/json`;
+
+        // —────────── HELPER: fetch Jenkins crumb ──────────
+        async function fetchCrumb() {
+            const res = await fetch(CRUMB_URL, {
+            headers: { 'Authorization': AUTH_HEADER_VALUE }
+            });
+            if (!res.ok) throw new Error('Failed to get Jenkins crumb');
+            const { crumb, crumbRequestField } = await res.json();
+            return { crumb, crumbRequestField };
+        }
+
+        // —────────── HELPER: trigger job ──────────
+        async function triggerJenkins(params) {
+            const display = document.getElementById('responseDisplay');
+            display.textContent = 'Triggering Jenkins…';
+            display.className = '';
 
             try {
-                const response = await fetch(fullUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        // Add any other headers your backend might need (e.g., Authorization)
-                        // 'Authorization': 'Bearer your-auth-token' 
-                    },
-                    body: JSON.stringify(data)
-                });
+            const { crumb, crumbRequestField } = await fetchCrumb();
 
-                const responseText = await response.text(); // Get raw text first
+            // Build query string with token + params
+            const qs = new URLSearchParams({ token: TOKEN, ...params }).toString();
 
-                if (!response.ok) {
-                    // If response.ok is false (e.g., 4xx or 5xx status codes)
-                    responseDisplay.className = 'error';
-                    try {
-                        const errorJson = JSON.parse(responseText);
-                        responseDisplay.textContent = `Error (${response.status} ${response.statusText}):\n${JSON.stringify(errorJson, null, 2)}`;
-                    } catch (parseError) {
-                        // If response is not JSON
-                        responseDisplay.textContent = `Error (${response.status} ${response.statusText}):\n${responseText}`;
-                    }
-                    console.error('Backend error:', response.status, response.statusText, responseText);
-                } else {
-                    responseDisplay.className = 'success';
-                    try {
-                        const successJson = JSON.parse(responseText);
-                        responseDisplay.textContent = `Success (${response.status} ${response.statusText}):\n${JSON.stringify(successJson, null, 2)}`;
-                    } catch (parseError) {
-                         // If response is not JSON
-                        responseDisplay.textContent = `Success (${response.status} ${response.statusText}):\n${responseText}`;
-                    }
-                    console.log('Backend success:', response.status, response.statusText, responseText);
+            const res = await fetch(`${BUILD_URL}?${qs}`, {
+                method: 'POST',
+                headers: {
+                'Authorization': AUTH_HEADER_VALUE,
+                [crumbRequestField]: crumb
                 }
-            } catch (error) {
-                // Network errors, CORS errors, etc.
-                responseDisplay.className = 'error';
-                responseDisplay.textContent = `Network Error: ${error.message}. Check if backend is running and CORS is configured.`;
-                console.error('Network or fetch error:', error);
+            });
+
+            if (res.ok) {
+                display.className = 'success';
+                display.textContent = `✅ Job queued successfully (HTTP ${res.status})`;
+            } else {
+                display.className = 'error';
+                display.textContent = `❌ Trigger failed (HTTP ${res.status})`;
+            }
+
+            } catch (err) {
+            display.className = 'error';
+            display.textContent = `Error: ${err.message}`;
             }
         }
 
-        // --- Event Listeners for Buttons ---
+        // —──────── EVENT HANDLERS ────────
+        document.getElementById('setupPartnerBtn')
+            .addEventListener('click', () => {
+            triggerJenkins({
+                LICENSE_KEY: document.getElementById('setupLicenseKey').value,
+                DOMAIN:      document.getElementById('setupDomain').value,
+                PARTNER_ID:  document.getElementById('setupPartnerId').value,
+                OPERATION: 'cobrowse-setup-for-partner',
+            });
+            });
 
-        document.getElementById('setupPartnerBtn').addEventListener('click', () => {
-            const licenseKey = document.getElementById('setupLicenseKey').value;
-            const domain = document.getElementById('setupDomain').value;
-            const partnerId = document.getElementById('setupPartnerId').value;
+        document.getElementById('updateLicenseBtn')
+            .addEventListener('click', () => {
+            triggerJenkins({
+                LICENSE_KEY: document.getElementById('updateLicenseKey').value,
+                DOMAIN:      document.getElementById('updateDomain').value,
+                PARTNER_ID: '',
+                OPERATION: 'cobrowse-update-license-key',
+            });
+            });
+        </script>
 
-            const data = {
-                licenseKey: licenseKey,
-                domain: domain,
-                partnerId: partnerId
-            };
-            sendRequest('/cobrowse-setup-for-partner', data);
-        });
-
-        document.getElementById('updateLicenseBtn').addEventListener('click', () => {
-            const licenseKey = document.getElementById('updateLicenseKey').value;
-            const domain = document.getElementById('updateDomain').value;
-
-            const data = {
-                licenseKey: licenseKey,
-                domain: domain
-            };
-            sendRequest('/license-update-for-partner', data);
-        });
-    </script>
 </body>
 </html>
