@@ -14,7 +14,7 @@ import (
 func cobrowseSetup() (error) {
 
 	// create a new context with a timeout
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	// Create a new config instance
@@ -49,7 +49,7 @@ func cobrowseSetup() (error) {
 func licenseUpdate() (error) {
 
 	// create a new context with a timeout
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	// Create a new config instance

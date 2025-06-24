@@ -18,7 +18,7 @@ func performGitlabRequest(ctx context.Context, cfg *config.Config, method, endpo
 	fullURL := fmt.Sprintf("%s/projects/%s/repository/files/%s", cfg.GitlabBaseUrl, cfg.GitlabProjectID, endpointPath)
 
 	req, err := http.NewRequestWithContext(ctx, method, fullURL, requestBody)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("error creating GitLab request: %w", err)
 	}
 
@@ -27,7 +27,7 @@ func performGitlabRequest(ctx context.Context, cfg *config.Config, method, endpo
 
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("error sending GitLab request to %s: %w", fullURL, err)
 	}
 
@@ -52,24 +52,24 @@ type CreateMergeRequestPayload struct {
 
 // CreateMergeRequestResponse defines the structure of the successful response from GitLab.
 type CreateMergeRequestResponse struct {
-	ID        int    `json:"id"`
-	IID       int    `json:"iid"`
-	ProjectID int    `json:"project_id"`
-	Title     string `json:"title"`
-	WebURL    string `json:"web_url"`
-	State     string `json:"state"`
+	ID          int    `json:"id"`
+	IID         int    `json:"iid"`
+	ProjectID   int    `json:"project_id"`
+	Title       string `json:"title"`
+	WebURL      string `json:"web_url"`
+	State       string `json:"state"`
 	MergeStatus string `json:"merge_status"`
 }
 
 // after RaiseMergeRequest returns mrResponse…
-func AutoMergeMR(cfg *config.Config, mrIID int) (error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+func AutoMergeMR(cfg *config.Config, mrIID int) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	url := fmt.Sprintf("%s/projects/%s/merge_requests/%d/merge?merge_when_pipeline_succeeds=true", cfg.GitlabBaseUrl, cfg.GitlabProjectID, mrIID)
 
 	req, err := http.NewRequestWithContext(ctx, "PUT", url, nil)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("creating auto-merge request: %w", err)
 	}
 	req.Header.Set("Private-Token", cfg.GitlabAccessToken)
@@ -77,12 +77,12 @@ func AutoMergeMR(cfg *config.Config, mrIID int) (error) {
 
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("auto-merge request failed: %w", err)
 	}
 	defer resp.Body.Close()
 
-	if (resp.StatusCode >= 300) {
+	if resp.StatusCode >= 300 {
 		body, _ := io.ReadAll(resp.Body)
 		return fmt.Errorf("auto-merge failed (status %s): %s", resp.Status, string(body))
 	}
@@ -91,29 +91,29 @@ func AutoMergeMR(cfg *config.Config, mrIID int) (error) {
 
 func GetMergeRequest(cfg *config.Config, mrIID int) (*CreateMergeRequestResponse, error) {
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	url := fmt.Sprintf("%s/projects/%s/merge_requests/%d", cfg.GitlabBaseUrl, cfg.GitlabProjectID, mrIID)
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("creating merge request GET request: %w", err)
 	}
 	req.Header.Set("Private-Token", cfg.GitlabAccessToken)
 	req.Header.Set("Content-Type", "application/json")
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("getting merge request: %w", err)
 	}
 	defer resp.Body.Close()
-	if (resp.StatusCode != http.StatusOK) {
+	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
 		return nil, fmt.Errorf("failed to get merge request (status %s): %s", resp.Status, string(body))
 	}
 	var mrResponse CreateMergeRequestResponse
 	err = json.NewDecoder(resp.Body).Decode(&mrResponse)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to decode merge request response: %w", err)
 	}
 	return &mrResponse, nil
@@ -121,7 +121,7 @@ func GetMergeRequest(cfg *config.Config, mrIID int) (*CreateMergeRequestResponse
 
 // RaiseMergeRequest creates a new merge request in GitLab.
 func RaiseMergeRequest(cfg *config.Config, sourceBranch string, targetBranch string, title string, description string) (*CreateMergeRequestResponse, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	payload := CreateMergeRequestPayload{
@@ -141,12 +141,12 @@ func RaiseMergeRequest(cfg *config.Config, sourceBranch string, targetBranch str
 	apiURL := fmt.Sprintf("%s/projects/%s/merge_requests", cfg.GitlabBaseUrl, cfg.GitlabProjectID)
 
 	requestBody, err := json.Marshal(payload)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to marshal merge request payload: %w", err)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, "POST", apiURL, bytes.NewBuffer(requestBody))
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("error creating GitLab MR API request: %w", err)
 	}
 
@@ -155,13 +155,13 @@ func RaiseMergeRequest(cfg *config.Config, sourceBranch string, targetBranch str
 
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("error sending GitLab MR API request to %s: %w", apiURL, err)
 	}
 	defer resp.Body.Close()
 
 	bodyBytes, err := io.ReadAll(resp.Body)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to read response body from GitLab MR API: %w", err)
 	}
 
@@ -170,8 +170,8 @@ func RaiseMergeRequest(cfg *config.Config, sourceBranch string, targetBranch str
 	}
 
 	var mrResponse CreateMergeRequestResponse
-	err = json.Unmarshal(bodyBytes, &mrResponse); 
-	if (err != nil) {
+	err = json.Unmarshal(bodyBytes, &mrResponse)
+	if err != nil {
 		return nil, fmt.Errorf("failed to unmarshal GitLab MR API response: %w", err)
 	}
 
@@ -184,24 +184,24 @@ func RaiseMergeRequest(cfg *config.Config, sourceBranch string, targetBranch str
 
 // GetFileContent fetches the raw content of a file from a GitLab repository.
 func GetFileContent(cfg *config.Config, filePath, branch string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	endpoint := fmt.Sprintf("%s/raw?ref=%s", url.PathEscape(filePath), branch)
 
 	resp, err := performGitlabRequest(ctx, cfg, "GET", endpoint, nil)
-	if (err != nil) {
+	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
 
-	if (resp.StatusCode != http.StatusOK) {
+	if resp.StatusCode != http.StatusOK {
 		bodyBytes, _ := io.ReadAll(resp.Body)
 		return nil, fmt.Errorf("failed to get file '%s' from GitLab (Status: %s, Body: %s)", filePath, resp.Status, string(bodyBytes))
 	}
 
 	data, err := io.ReadAll(resp.Body)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("error reading response body from GitLab: %w", err)
 	}
 
@@ -210,21 +210,21 @@ func GetFileContent(cfg *config.Config, filePath, branch string) ([]byte, error)
 
 // CheckFileExists returns true if a file exists in the GitLab repository.
 func CheckFileExists(cfg *config.Config, filePath, branch string) (bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	endpoint := fmt.Sprintf("%s/raw?ref=%s", url.PathEscape(filePath), branch)
 
 	resp, err := performGitlabRequest(ctx, cfg, "GET", endpoint, nil)
-	if (err != nil) {
+	if err != nil {
 		return false, err
 	}
 	defer resp.Body.Close()
 
-	if (resp.StatusCode == http.StatusOK) {
+	if resp.StatusCode == http.StatusOK {
 		return true, nil
 	}
-	if (resp.StatusCode == http.StatusNotFound) {
+	if resp.StatusCode == http.StatusNotFound {
 		return false, nil
 	}
 
@@ -234,7 +234,7 @@ func CheckFileExists(cfg *config.Config, filePath, branch string) (bool, error) 
 
 // CreateFile creates a new file in the GitLab repository.
 func CreateFile(cfg *config.Config, filePath, branch, commitMessage string, content []byte) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	body := map[string]string{
@@ -243,19 +243,19 @@ func CreateFile(cfg *config.Config, filePath, branch, commitMessage string, cont
 		"content":        string(content),
 	}
 	jsonBody, err := json.Marshal(body)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("error marshalling JSON for file creation: %w", err)
 	}
 
 	endpoint := url.PathEscape(filePath)
 
 	resp, err := performGitlabRequest(ctx, cfg, "POST", endpoint, bytes.NewBuffer(jsonBody))
-	if (err != nil) {
+	if err != nil {
 		return err
 	}
 	defer resp.Body.Close()
 
-	if (resp.StatusCode == http.StatusOK || resp.StatusCode == http.StatusCreated) {
+	if resp.StatusCode == http.StatusOK || resp.StatusCode == http.StatusCreated {
 		return nil
 	}
 
@@ -265,7 +265,7 @@ func CreateFile(cfg *config.Config, filePath, branch, commitMessage string, cont
 
 // UpdateFile updates an existing file in the GitLab repository.
 func UpdateFile(cfg *config.Config, filePath, branch, commitMessage string, content []byte) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	body := map[string]string{
@@ -274,19 +274,19 @@ func UpdateFile(cfg *config.Config, filePath, branch, commitMessage string, cont
 		"content":        string(content),
 	}
 	jsonBody, err := json.Marshal(body)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("error marshalling JSON for file update: %w", err)
 	}
 
 	endpoint := url.PathEscape(filePath)
 
 	resp, err := performGitlabRequest(ctx, cfg, "PUT", endpoint, bytes.NewBuffer(jsonBody))
-	if (err != nil) {
+	if err != nil {
 		return err
 	}
 	defer resp.Body.Close()
 
-	if (resp.StatusCode == http.StatusOK) {
+	if resp.StatusCode == http.StatusOK {
 		return nil
 	}
 
@@ -315,12 +315,12 @@ func CreateBranch(ctx context.Context, cfg *config.Config, payload CreateBranchP
 		cfg.GitlabProjectID)
 
 	requestBody, err := json.Marshal(payload)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to marshal create branch payload: %w", err)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, "POST", apiURL, bytes.NewBuffer(requestBody))
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to create GitLab create branch API request: %w", err)
 	}
 
@@ -329,24 +329,24 @@ func CreateBranch(ctx context.Context, cfg *config.Config, payload CreateBranchP
 
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to execute GitLab create branch API request: %w", err)
 	}
 	defer resp.Body.Close()
 
 	bodyBytes, err := io.ReadAll(resp.Body)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to read response body from GitLab create branch API: %w", err)
 	}
 
-	if (resp.StatusCode >= 400) {
+	if resp.StatusCode >= 400 {
 		return nil, fmt.Errorf("failed to create branch '%s' from '%s' in GitLab (Status: %s, Body: %s)",
 			payload.Branch, payload.Ref, resp.Status, string(bodyBytes))
 	}
 
 	var branchResponse CreateBranchResponse
 	err = json.Unmarshal(bodyBytes, &branchResponse)
-	if  (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to unmarshal GitLab create branch API response: %w", err)
 	}
 
@@ -386,12 +386,12 @@ func CommitFileUpdate(ctx context.Context, cfg *config.Config, payload CreateCom
 		cfg.GitlabProjectID)
 
 	requestBody, err := json.Marshal(payload)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to marshal create commit payload: %w", err)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, "POST", apiURL, bytes.NewBuffer(requestBody))
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to create GitLab commit API request: %w", err)
 	}
 
@@ -400,24 +400,24 @@ func CommitFileUpdate(ctx context.Context, cfg *config.Config, payload CreateCom
 
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to execute GitLab commit API request: %w", err)
 	}
 	defer resp.Body.Close()
 
 	bodyBytes, err := io.ReadAll(resp.Body)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to read response body from GitLab commit API: %w", err)
 	}
 
-	if (resp.StatusCode >= 400) {
+	if resp.StatusCode >= 400 {
 		return nil, fmt.Errorf("failed to commit file update to branch '%s' in GitLab (Status: %s, Body: %s)",
 			payload.Branch, resp.Status, string(bodyBytes))
 	}
 
 	var commitResponse CreateCommitResponse
 	err = json.Unmarshal(bodyBytes, &commitResponse)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to unmarshal GitLab commit API response: %w", err)
 	}
 

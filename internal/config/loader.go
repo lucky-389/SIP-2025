@@ -116,7 +116,7 @@ func loadSystemConfig(cfg *Config, ctx context.Context) (error) {
 func LoadDeploymentConfigs(cfg *Config) (error) {
 
 	// Create a context with a timeout of 10s for MongoDB operations
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	// Load mongo URL
@@ -145,7 +145,7 @@ func LoadDeploymentConfigs(cfg *Config) (error) {
 func LoadBaseConfigs(cfg *Config) (error) {
 
 	// Create a context with a timeout of 10s for MongoDB operations
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	// Load system configuration

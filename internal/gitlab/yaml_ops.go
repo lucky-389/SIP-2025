@@ -5,8 +5,8 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"time"
 	"strconv"
+	"time"
 
 	cfg "project/internal/config"
 
@@ -19,7 +19,7 @@ func encodeYAMLNode(node *yaml.Node) ([]byte, error) {
 	encoder := yaml.NewEncoder(&buf)
 	encoder.SetIndent(2)
 	err := encoder.Encode(node)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("error encoding YAML node: %w", err)
 	}
 	encoder.Close()
@@ -30,7 +30,7 @@ func encodeYAMLNode(node *yaml.Node) ([]byte, error) {
 func decodeYAMLBytes(data []byte) (*yaml.Node, error) {
 	var root yaml.Node
 	err := yaml.Unmarshal(data, &root)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("error unmarshalling YAML bytes: %w", err)
 	}
 	return &root, nil
@@ -40,7 +40,7 @@ func decodeYAMLBytes(data []byte) (*yaml.Node, error) {
 func DeployValuesFile(cfg *cfg.Config, valuesRoot *yaml.Node) error {
 	log.Println("Attempting to orchestrate deployment of values.yaml file via Merge Request...")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	//	FOR TESTING ONLY
@@ -50,15 +50,15 @@ func DeployValuesFile(cfg *cfg.Config, valuesRoot *yaml.Node) error {
 
 	targetBranch := cfg.GitlabBranchName
 	exists, err := CheckFileExists(cfg, cfg.GitlabFilePath, targetBranch)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("failed to check existing values.yaml file on target branch '%s': %w", targetBranch, err)
 	}
-	if (exists) {
+	if exists {
 		return fmt.Errorf("values.yaml file already exists for partner %s on target branch '%s' at %s. Use update workflow instead", cfg.PartnerId, targetBranch, cfg.GitlabFilePath)
 	}
 
 	encodedContent, err := encodeYAMLNode(valuesRoot)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("error encoding YAML for deployment: %w", err)
 	}
 	encodedContentString := string(encodedContent)
@@ -81,7 +81,7 @@ func DeployValuesFile(cfg *cfg.Config, valuesRoot *yaml.Node) error {
 		},
 		StartBranch: targetBranch,
 	})
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("failed to commit values.yaml to new branch '%s': %w", sourceBranch, err)
 	}
 	log.Printf("Values.yaml committed successfully to branch '%s'.", sourceBranch)
@@ -91,22 +91,22 @@ func DeployValuesFile(cfg *cfg.Config, valuesRoot *yaml.Node) error {
 	log.Printf("Raising merge request from '%s' to '%s'...", sourceBranch, targetBranch)
 
 	mr, err := RaiseMergeRequest(cfg, sourceBranch, targetBranch, mrTitle, mrDescription)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("failed to raise merge request for new values.yaml: %w", err)
 	}
 
-	for (true) {
+	for true {
 		mr, err = GetMergeRequest(cfg, mr.IID)
-		if (err != nil) {
+		if err != nil {
 			return fmt.Errorf("failed to retrieve merge request: %w", err)
 		}
-		if (mr.MergeStatus == "can_be_merged") {
+		if mr.MergeStatus == "can_be_merged" {
 			break
 		}
 	}
 
 	err = AutoMergeMR(cfg, mr.IID)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("failed to auto-merge merge request: %w", err)
 	}
 
@@ -121,12 +121,12 @@ func GetValuesFileNode(cfg *cfg.Config) (*yaml.Node, error) {
 	log.Println("Fetching values.yaml file from GitLab...")
 
 	data, err := GetFileContent(cfg, cfg.GitlabFilePath, cfg.GitlabBranchName)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to get values.yaml file content: %w", err)
 	}
 
 	rootNode, err := decodeYAMLBytes(data)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to decode values.yaml content: %w", err)
 	}
 
@@ -138,13 +138,13 @@ func GetValuesFileNode(cfg *cfg.Config) (*yaml.Node, error) {
 func UpdateValuesFile(cfg *cfg.Config, valuesRoot *yaml.Node) error {
 	log.Println("Attempting to orchestrate update of values.yaml file via Merge Request...")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	targetBranch := cfg.GitlabBranchName
 
 	encodedContent, err := encodeYAMLNode(valuesRoot)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("error encoding YAML for update: %w", err)
 	}
 	encodedContentString := string(encodedContent)
@@ -167,7 +167,7 @@ func UpdateValuesFile(cfg *cfg.Config, valuesRoot *yaml.Node) error {
 		},
 		StartBranch: targetBranch,
 	})
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("failed to commit updated values.yaml to branch '%s': %w", sourceBranch, err)
 	}
 	log.Printf("Values.yaml update committed successfully to branch '%s'.", sourceBranch)
@@ -177,22 +177,22 @@ func UpdateValuesFile(cfg *cfg.Config, valuesRoot *yaml.Node) error {
 	log.Printf("Raising merge request from '%s' to '%s'...", sourceBranch, targetBranch)
 
 	mr, err := RaiseMergeRequest(cfg, sourceBranch, targetBranch, mrTitle, mrDescription)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("failed to raise merge request for values.yaml update: %w", err)
 	}
 
-	for (true) {
+	for true {
 		mr, err = GetMergeRequest(cfg, mr.IID)
-		if (err != nil) {
+		if err != nil {
 			return fmt.Errorf("failed to retrieve merge request: %w", err)
 		}
-		if (mr.MergeStatus == "can_be_merged") {
+		if mr.MergeStatus == "can_be_merged" {
 			break
 		}
 	}
 
 	err = AutoMergeMR(cfg, mr.IID)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("failed to auto-merge merge request: %w", err)
 	}
 	log.Printf("merge request successfully raised and merged to update license key for partner %s", cfg.PartnerId)

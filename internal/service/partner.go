@@ -16,7 +16,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-func createValuesNode(cfg *config.Config) (*yaml.Node) {
+func createValuesNode(cfg *config.Config) *yaml.Node {
 
 	Domain := "https://" + cfg.Domain
 
@@ -103,34 +103,33 @@ func createValuesNode(cfg *config.Config) (*yaml.Node) {
 	return doc
 }
 
-
 // SetupPartner initializes a new partner by creating a values.yaml file in the GitLab repository
 func SetupPartner(cfg *config.Config) error {
 	log.Println("Creating values.yaml file...")
 
 	// validate the domain
 	err := validateDomain(cfg)
-	if (err != nil) {
+	if err != nil {
 		return err
 	}
 	// validate the partner ID
 	err = validatePartnerId(cfg)
-	if (err != nil) {
+	if err != nil {
 		return err
 	}
 	// setup the path to the values.yaml file
 	err = setFilePath(cfg)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("error setting file path: %w", err)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	doc := createValuesNode(cfg)
 
 	err = gitlab.DeployValuesFile(cfg, doc)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("error in deploying values.yaml file: %w", err)
 	}
 
