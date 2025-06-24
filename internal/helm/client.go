@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"time"
 	// "path/filepath"
 	// "io"
 
@@ -29,6 +30,8 @@ func NewInstallClient(actionConfig *action.Configuration, releaseName, namespace
 	installClient.ReleaseName = releaseName
 	installClient.Namespace = namespace
 	installClient.CreateNamespace = createNamespace
+	installClient.Timeout = 10 * time.Minute
+	installClient.Wait = true
 	return installClient
 }
 
