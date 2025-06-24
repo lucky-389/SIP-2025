@@ -16,6 +16,8 @@ import (
 func InstallRelease(ctx context.Context, cfg *config.Config) (*release.Release, error) {
 	log.Printf("Installing Helm chart for partner '%s' (release: %s) in namespace '%s'...", cfg.PartnerId, cfg.ReleaseName, cfg.K8sClusterNamespace)
 
+	downloadChartFromGitLab(ctx, cfg, cfg.HelmChartPath)
+
 	chart, err := LoadChartFromPath(cfg.HelmChartPath)
 	if err != nil {
 		return nil, fmt.Errorf("installation failed: %w", err)
@@ -42,6 +44,8 @@ func InstallRelease(ctx context.Context, cfg *config.Config) (*release.Release, 
 	if err != nil {
 		return nil, fmt.Errorf("failed to install chart in cluster for release '%s': %w", cfg.ReleaseName, err)
 	}
+
+	removeDirectory(cfg.HelmChartPath)
 
 	log.Printf("Successfully deployed Helm release '%s'!\n", release.Name)
 	return release, nil
