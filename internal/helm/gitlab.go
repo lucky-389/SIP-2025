@@ -41,10 +41,10 @@ func downloadChartFromGitLab(ctx context.Context, cfg *config.Config, destDir st
 		return fmt.Errorf("GitLab API status %d", resp.StatusCode)
 	}
 
-	return extractTarGz(resp.Body, destDir, cfg.HelmChartPath)
+	return extractTarGz(resp.Body, destDir)
 }
 
-func extractTarGz(gzipStream io.Reader, destDir, chartSubPath string) error {
+func extractTarGz(gzipStream io.Reader, destDir string) error {
 	if (os.MkdirAll(destDir, 0755) != nil) {
 		return fmt.Errorf("mkdir %s: %w", destDir, os.MkdirAll(destDir, 0755))
 	}

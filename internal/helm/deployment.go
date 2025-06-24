@@ -53,6 +53,9 @@ func InstallRelease(ctx context.Context, cfg *config.Config) (*release.Release, 
 
 // UpdateRelease upgrades an existing Helm release.
 func UpdateRelease(ctx context.Context, cfg *config.Config) (*release.Release, error) {
+
+	downloadChartFromGitLab(ctx, cfg, cfg.HelmChartPath)
+
 	log.Printf("Updating Helm chart for partner '%s' (release: %s) in namespace '%s'...",
 		cfg.PartnerId, cfg.ReleaseName, cfg.K8sClusterNamespace)
 
@@ -77,6 +80,8 @@ func UpdateRelease(ctx context.Context, cfg *config.Config) (*release.Release, e
 	if err != nil {
 		return nil, fmt.Errorf("failed to upgrade chart in cluster for release '%s': %w", cfg.ReleaseName, err)
 	}
+
+	removeDirectory(cfg.HelmChartPath)
 
 	log.Printf("Successfully upgraded Helm release '%s'!\n", release.Name)
 	return release, nil
