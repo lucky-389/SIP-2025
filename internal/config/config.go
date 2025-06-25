@@ -1,8 +1,9 @@
 package config
 
 import (
-	"fmt"
+	// "fmt"
 	"os"
+	"log"
 
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -41,7 +42,7 @@ func initMongoConnectionConfig(cfg *Config) {
 	cfg.CobrowseConfigCollection = os.Getenv("cobrowse_config_collection")
 
 	// FOR TESTING ONLY
-	fmt.Println("MongoDB URI:", cfg.MongoDBUri)
+	log.Println("MongoDB URI:", cfg.MongoDBUri)
 	// FOR TESTING ONLY
 }
 

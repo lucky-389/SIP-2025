@@ -2,9 +2,9 @@ package main
 
 import (
 	"flag"
-	"fmt"
 	"context"
 	"time"
+	"log"
 	// "fmt"
 
 	"project/internal/config"
@@ -20,26 +20,26 @@ func cobrowseSetup() (error) {
 	// Create a new config instance
 	cfg := config.NewConfigFromInput(*licenseKey, *domain, *partnerId)
 
-	fmt.Println(*operation, *licenseKey, *domain, *partnerId)
+	log.Println(*operation, *licenseKey, *domain, *partnerId)
 
 	var err error
 	cfg.MongoClient, err  = config.NewMongoClient(ctx, cfg.MongoDBUri)
 	if err != nil {
-		fmt.Printf("Failed to connect to MongoDB: %v", err)
+		log.Printf("Failed to connect to MongoDB: %v", err)
 		return err
 	}
 
 	// Load the deployment configurations
 	err = config.LoadDeploymentConfigs(&cfg)
 	if err != nil {
-		fmt.Printf("Failed to load deployment configs: %v", err)
+		log.Printf("Failed to load deployment configs: %v", err)
 		return err
 	}
 
 	// Create the partner setup
 	err = service.SetupPartner(&cfg)
 	if err != nil {
-		fmt.Printf("Failed to create partner: %v", err)
+		log.Printf("Failed to create partner: %v", err)
 		return err
 	}
 
@@ -58,21 +58,21 @@ func licenseUpdate() (error) {
 	var err error
 	cfg.MongoClient, err  = config.NewMongoClient(ctx, cfg.MongoDBUri)
 	if err != nil {
-		fmt.Printf("Failed to connect to MongoDB: %v", err)
+		log.Printf("Failed to connect to MongoDB: %v", err)
 		return err
 	}
 
 	// Load the deployment configurations
 	err = config.LoadBaseConfigs(&cfg)
 	if err != nil {
-		fmt.Printf("Failed to load deployment configs: %v", err)
+		log.Printf("Failed to load deployment configs: %v", err)
 		return err
 	}
 
 	// Create the partner setup
 	err = service.UpdateLicense(&cfg)
 	if err != nil {
-		fmt.Printf("Failed to create partner: %v", err)
+		log.Printf("Failed to create partner: %v", err)
 		return err
 	}
 
@@ -100,7 +100,7 @@ func main() {
 
 		err := cobrowseSetup()
 		if (err != nil) {
-			fmt.Println(err)
+			log.Println(err)
 			return
 		}
 
@@ -108,13 +108,13 @@ func main() {
 
 		err := licenseUpdate()
 		if (err != nil) {
-			fmt.Println(err)
+			log.Println(err)
 			return
 		}
 
 	} else {
 
-		fmt.Println("Error: Invalid operation. Valid operations are: 'cobrowse-setup-for-partner', 'cobrowse-update-license-key'.")
+		log.Println("Error: Invalid operation. Valid operations are: 'cobrowse-setup-for-partner', 'cobrowse-update-license-key'.")
 		return
 
 	}
