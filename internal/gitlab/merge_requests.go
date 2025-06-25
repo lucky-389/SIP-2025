@@ -85,12 +85,8 @@ func RaiseMergeRequest(cfg *config.Config, sourceBranch string, targetBranch str
 		Description:        description,
 		RemoveSourceBranch: true,
 		Squash:             true,
-		// Automerge:          true, // This field is not correct for GitLab API
-		// AutoMergeStrategy: "merge_when_pipeline_succeeds", // This is the correct field for GitLab
-		// ApprovalsBeforeMerge: 0, // Set to 1 to require at least one approval
 	}
 
-	// fmt.Println("Automerge: ", payload.Automerge) // Not needed
 
 	apiURL := fmt.Sprintf("%s/projects/%s/merge_requests", cfg.GitlabBaseUrl, cfg.GitlabProjectID)
 

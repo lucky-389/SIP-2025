@@ -45,7 +45,6 @@ func DeployValuesFile(cfg *config.Config, valuesRoot *yaml.Node) error {
 
 	//	FOR TESTING ONLY
 	cfg.GitlabFilePath += strconv.Itoa(int(time.Now().Unix()))
-	// fmt.Println("filePath: ", cfg.GitlabFilePath)
 	//	FOR TESTING ONLY
 
 	targetBranch := cfg.GitlabBranchName
