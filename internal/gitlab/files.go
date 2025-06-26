@@ -1,22 +1,21 @@
 package gitlab
 
 import (
-    "bytes"
-    "context"
-    "encoding/json"
-    "fmt"
-    "io"
-    "net/http"
-    "net/url"
-    "time"
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"time"
 
-    "project/internal/config"
+	"project/internal/config"
 )
-
 
 // GetFileContent fetches the raw content of a file from a GitLab repository.
 func GetFileContent(cfg *config.Config, filePath, branch string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	endpoint := fmt.Sprintf("%s/raw?ref=%s", url.PathEscape(filePath), branch)
@@ -42,7 +41,7 @@ func GetFileContent(cfg *config.Config, filePath, branch string) ([]byte, error)
 
 // CheckFileExists returns true if a file exists in the GitLab repository.
 func CheckFileExists(cfg *config.Config, filePath, branch string) (bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	endpoint := fmt.Sprintf("%s/raw?ref=%s", url.PathEscape(filePath), branch)
@@ -64,10 +63,9 @@ func CheckFileExists(cfg *config.Config, filePath, branch string) (bool, error) 
 	return false, fmt.Errorf("failed to check file existence in GitLab (Status: %s, Body: %s)", resp.Status, string(bodyBytes))
 }
 
-
 // CreateFile creates a new file in the GitLab repository.
 func CreateFile(cfg *config.Config, filePath, branch, commitMessage string, content []byte) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	body := map[string]string{
@@ -98,7 +96,7 @@ func CreateFile(cfg *config.Config, filePath, branch, commitMessage string, cont
 
 // UpdateFile updates an existing file in the GitLab repository.
 func UpdateFile(cfg *config.Config, filePath, branch, commitMessage string, content []byte) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	body := map[string]string{

@@ -1,20 +1,21 @@
 package main
 
 import (
-	"flag"
 	"context"
-	"time"
+	"flag"
 	"log"
+	"time"
+
 	// "fmt"
 
 	"project/internal/config"
 	"project/internal/service"
 )
 
-func cobrowseSetup() (error) {
+func cobrowseSetup() error {
 
 	// create a new context with a timeout
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	// Create a new config instance
@@ -23,7 +24,7 @@ func cobrowseSetup() (error) {
 	log.Println(*operation, *licenseKey, *domain, *partnerId)
 
 	var err error
-	cfg.MongoClient, err  = config.NewMongoClient(ctx, cfg.MongoDBUri)
+	cfg.MongoClient, err = config.NewMongoClient(ctx, cfg.MongoDBUri)
 	if err != nil {
 		log.Printf("Failed to connect to MongoDB: %v", err)
 		return err
@@ -46,17 +47,17 @@ func cobrowseSetup() (error) {
 	return nil
 }
 
-func licenseUpdate() (error) {
+func licenseUpdate() error {
 
 	// create a new context with a timeout
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	// Create a new config instance
 	cfg := config.NewConfigFromInput(*licenseKey, *domain, *partnerId)
 
 	var err error
-	cfg.MongoClient, err  = config.NewMongoClient(ctx, cfg.MongoDBUri)
+	cfg.MongoClient, err = config.NewMongoClient(ctx, cfg.MongoDBUri)
 	if err != nil {
 		log.Printf("Failed to connect to MongoDB: %v", err)
 		return err
@@ -79,16 +80,12 @@ func licenseUpdate() (error) {
 	return nil
 }
 
-
-
-
-
 var (
-	operation           = flag.String("operation", "", "The operation to perform. Valid values are: 'create', 'update', 'delete'.")
-	licenseKey          = flag.String("licenseKey", "", "The license key for the partner.")
-	domain              = flag.String("domain", "", "The domain associated with the partner.")
-	partnerId           = flag.String("partnerId", "", "The unique ID of the partner.")
-	
+	operation  = flag.String("operation", "", "The operation to perform. Valid values are: 'create', 'update', 'delete'.")
+	licenseKey = flag.String("licenseKey", "", "The license key for the partner.")
+	domain     = flag.String("domain", "", "The domain associated with the partner.")
+	partnerId  = flag.String("partnerId", "", "The unique ID of the partner.")
+
 	// dryRun              = flag.Bool("dryRun", false, "If true, will only fmt operations without performing actual Git/GitLab actions.")
 )
 
@@ -96,18 +93,18 @@ func main() {
 	// Parse command-line flags
 	flag.Parse()
 
-	if (*operation == "cobrowse-setup-for-partner") {
+	if *operation == "cobrowse-setup-for-partner" {
 
 		err := cobrowseSetup()
-		if (err != nil) {
+		if err != nil {
 			log.Println(err)
 			return
 		}
 
-	} else if (*operation == "cobrowse-update-license-key") {
+	} else if *operation == "cobrowse-update-license-key" {
 
 		err := licenseUpdate()
-		if (err != nil) {
+		if err != nil {
 			log.Println(err)
 			return
 		}
@@ -119,5 +116,4 @@ func main() {
 
 	}
 
-	
 }

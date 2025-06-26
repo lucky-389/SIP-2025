@@ -15,7 +15,7 @@ import (
 	"project/internal/config"
 )
 
-func downloadChartFromGitLab(ctx context.Context, cfg *config.Config, destDir string) error {
+func downloadChartFromGitLab(ctx context.Context, cfg *config.Config, destDir string) (error) {
     // Use path parameter to download only the specific folder
     archiveURL := fmt.Sprintf(
         "%s/projects/%s/repository/archive.tar.gz?ref=%s&path=%s",

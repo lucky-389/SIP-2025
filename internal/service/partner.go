@@ -123,7 +123,7 @@ func SetupPartner(cfg *config.Config) error {
 		return fmt.Errorf("error setting file path: %w", err)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	doc := createValuesNode(cfg)

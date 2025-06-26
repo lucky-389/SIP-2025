@@ -33,6 +33,27 @@ func performGitlabRequest(ctx context.Context, cfg *config.Config, method, endpo
 	return resp, nil
 }
 
+// performGitlabURLRequest executes HTTP requests against the GitLab API for arbitrary URLs.
+func performGitlabURLRequest(ctx context.Context, cfg *config.Config, method, url string, requestBody io.Reader) (*http.Response, error) {
+
+	req, err := http.NewRequestWithContext(ctx, method, url, requestBody)
+	if err != nil {
+		return nil, fmt.Errorf("error creating GitLab request: %w", err)
+	}
+
+	req.Header.Set("Private-Token", cfg.GitlabAccessToken)
+	req.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	if (err != nil) {
+		return nil, fmt.Errorf("error sending GitLab request to %s: %w", url, err)
+	}
+
+	return resp, nil
+}
+
+
 // CreateBranch creates a new branch in the GitLab repository.
 func CreateBranch(ctx context.Context, cfg *config.Config, payload CreateBranchPayload) (*CreateBranchResponse, error) {
 	apiURL := fmt.Sprintf("%s/projects/%s/repository/branches",
