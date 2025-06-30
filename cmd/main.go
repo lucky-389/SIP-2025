@@ -5,6 +5,7 @@ import (
 	"flag"
 	"log"
 	"time"
+	"strings"
 
 	// "fmt"
 
@@ -13,6 +14,10 @@ import (
 )
 
 func cobrowseSetup() error {
+
+	var buf strings.Builder
+	log.SetOutput(&buf)
+	log.SetFlags(log.LstdFlags | log.Lshortfile)
 
 	// create a new context with a timeout
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
@@ -43,6 +48,10 @@ func cobrowseSetup() error {
 		log.Printf("Failed to create partner: %v", err)
 		return err
 	}
+
+	config.WriteLogToMongoDB(&cfg, buf.String())
+
+	cfg.MongoClient.Disconnect(ctx)
 
 	return nil
 }
@@ -115,5 +124,8 @@ func main() {
 		return
 
 	}
+
+	// // writing logs to mongoDB
+	// config.WriteLogToMongoDB(&config.Config{
 
 }
