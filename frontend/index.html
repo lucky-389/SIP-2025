@@ -64,7 +64,7 @@
 
         async function fetchCrumb() {
             const res = await fetch(CRUMB_URL, {
-            headers: { 'Authorization': AUTH_HEADER_VALUE }
+                headers: { 'Authorization': AUTH_HEADER_VALUE }
             });
             if (!res.ok) throw new Error('Failed to get Jenkins crumb');
             const { crumb, crumbRequestField } = await res.json();
@@ -77,52 +77,52 @@
             display.className = '';
 
             try {
-            const { crumb, crumbRequestField } = await fetchCrumb();
+                const { crumb, crumbRequestField } = await fetchCrumb();
 
-            const qs = new URLSearchParams({ token: TOKEN, ...params }).toString();
+                const qs = new URLSearchParams({ token: TOKEN, ...params }).toString();
 
-            const res = await fetch(`${BUILD_URL}?${qs}`, {
-                method: 'POST',
-                headers: {
-                'Authorization': AUTH_HEADER_VALUE,
-                [crumbRequestField]: crumb
+                const res = await fetch(`${BUILD_URL}?${qs}`, {
+                    method: 'POST',
+                    headers: {
+                    'Authorization': AUTH_HEADER_VALUE,
+                    [crumbRequestField]: crumb
+                    }
+                });
+
+                if (res.ok) {
+                    display.className = 'success';
+                    display.textContent = `✅ Job queued successfully (HTTP ${res.status})`;
+                } else {
+                    display.className = 'error';
+                    display.textContent = `❌ Trigger failed (HTTP ${res.status})`;
                 }
-            });
-
-            if (res.ok) {
-                display.className = 'success';
-                display.textContent = `✅ Job queued successfully (HTTP ${res.status})`;
-            } else {
-                display.className = 'error';
-                display.textContent = `❌ Trigger failed (HTTP ${res.status})`;
-            }
 
             } catch (err) {
-            display.className = 'error';
-            display.textContent = `Error: ${err.message}`;
+                display.className = 'error';
+                display.textContent = `Error: ${err.message}`;
             }
         }
 
         document.getElementById('setupPartnerBtn')
             .addEventListener('click', () => {
-            triggerJenkins({
-                LICENSE_KEY: document.getElementById('setupLicenseKey').value,
-                DOMAIN:      document.getElementById('setupDomain').value,
-                PARTNER_ID:  document.getElementById('setupPartnerId').value,
-                OPERATION: 'cobrowse-setup-for-partner',
-            });
+                triggerJenkins({
+                    LICENSE_KEY: document.getElementById('setupLicenseKey').value,
+                    DOMAIN:      document.getElementById('setupDomain').value,
+                    PARTNER_ID:  document.getElementById('setupPartnerId').value,
+                    OPERATION: 'cobrowse-setup-for-partner',
+                });
             });
 
         document.getElementById('updateLicenseBtn')
             .addEventListener('click', () => {
-            triggerJenkins({
-                LICENSE_KEY: document.getElementById('updateLicenseKey').value,
-                DOMAIN:      document.getElementById('updateDomain').value,
-                PARTNER_ID: '',
-                OPERATION: 'cobrowse-update-license-key',
+                triggerJenkins({
+                    LICENSE_KEY: document.getElementById('updateLicenseKey').value,
+                    DOMAIN:      document.getElementById('updateDomain').value,
+                    PARTNER_ID: '',
+                    OPERATION: 'cobrowse-update-license-key',
+                });
             });
-            });
-        </script>
+    </script>
 
 </body>
 </html>

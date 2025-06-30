@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"strconv"
-	"time"
+	// "strconv"
+	// "time"
 
 	"helm.sh/helm/v3/pkg/release"
 
@@ -27,7 +27,7 @@ func InstallRelease(ctx context.Context, cfg *config.Config) (*release.Release, 
 	}
 
 	// FOR TESTING ONLY
-	cfg.ReleaseName += strconv.Itoa(int(time.Now().Unix()))
+	// cfg.ReleaseName += strconv.Itoa(int(time.Now().Unix()))
 	// FOR TESTING ONLY
 
 	vals, err := MergeReleaseValues(cfg)

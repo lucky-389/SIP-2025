@@ -26,8 +26,8 @@ func LoadChartFromPath(chartPath string) (*chart.Chart, error) {
 func MergeReleaseValues(cfg *config.Config) (map[string]interface{}, error) {
 	
 	// FOR TESTING ONLY
-	temp := cfg.ReleaseName
-	cfg.ReleaseName = "qa6-app1"
+	// temp := cfg.ReleaseName
+	// cfg.ReleaseName = "qa6-app1"
 	// FOR TESTING ONLY
 
 	valueFiles := []string{
@@ -36,7 +36,7 @@ func MergeReleaseValues(cfg *config.Config) (map[string]interface{}, error) {
 	}
 
 	// FOR TESTING ONLY
-	cfg.ReleaseName = temp
+	// cfg.ReleaseName = temp
 	// FOR TESTING ONLY
 
 	valueOpts := &values.Options{

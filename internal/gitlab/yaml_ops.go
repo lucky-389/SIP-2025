@@ -5,7 +5,7 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"strconv"
+	// "strconv"
 	"time"
 
 	"project/internal/config"
@@ -44,7 +44,7 @@ func DeployValuesFile(cfg *config.Config, valuesRoot *yaml.Node) error {
 	defer cancel()
 
 	//	FOR TESTING ONLY
-	cfg.GitlabFilePath += strconv.Itoa(int(time.Now().Unix()))
+	// cfg.GitlabFilePath += strconv.Itoa(int(time.Now().Unix()))
 	//	FOR TESTING ONLY
 
 	targetBranch := cfg.GitlabBranchName
