@@ -32,6 +32,9 @@ type Config struct {
 	CobrowseMongoDbUrlCollection string
 	CobrowseRedisUrlCollection string
 	CobrowseConfigCollection string
+	CobrowseLogsCollection string
+
+	JobId string
 }
 
 func initMongoConnectionConfig(cfg *Config) {
@@ -40,6 +43,9 @@ func initMongoConnectionConfig(cfg *Config) {
 	cfg.CobrowseMongoDbUrlCollection = os.Getenv("cobrowse_mongo_db_url_collection")
 	cfg.CobrowseRedisUrlCollection = os.Getenv("cobrowse_redis_url_collection")
 	cfg.CobrowseConfigCollection = os.Getenv("cobrowse_config_collection")
+	cfg.CobrowseLogsCollection = os.Getenv("cobrowse_logs_collection")
+
+	cfg.JobId = os.Getenv("job_id")
 
 	// FOR TESTING ONLY
 	// log.Println("MongoDB URI:", cfg.MongoDBUri)

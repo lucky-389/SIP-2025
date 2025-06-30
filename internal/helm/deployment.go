@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 	"log"
-	// "strconv"
-	// "time"
+	"strconv"
+	"time"
 
 	"helm.sh/helm/v3/pkg/release"
 
@@ -17,17 +17,17 @@ func InstallRelease(ctx context.Context, cfg *config.Config) (*release.Release, 
 	log.Printf("Installing Helm chart for partner '%s' (release: %s) in namespace '%s'...", cfg.PartnerId, cfg.ReleaseName, cfg.K8sClusterNamespace)
 
 	err:= downloadChartFromGitLab(ctx, cfg, cfg.HelmChartPath)
-	if err != nil {
+	if (err != nil) {
 		return nil, fmt.Errorf("installation failed: %w", err)
 	}
 
 	chart, err := LoadChartFromPath(cfg.HelmChartPath)
-	if err != nil {
+	if (err != nil) {
 		return nil, fmt.Errorf("installation failed: %w", err)
 	}
 
 	// FOR TESTING ONLY
-	// cfg.ReleaseName += strconv.Itoa(int(time.Now().Unix()))
+	cfg.ReleaseName += strconv.Itoa(int(time.Now().Unix()))
 	// FOR TESTING ONLY
 
 	vals, err := MergeReleaseValues(cfg)

@@ -147,21 +147,3 @@ func LoadBaseConfigs(cfg *Config) error {
 
 	return nil
 }
-
-
-// write logs to MongoDB
-func WriteLogToMongoDB(cfg *Config, logMessage string) error {
-	logCollection := cfg.MongoClient.Database(cfg.MongoDbName).Collection("logs")
-
-	logEntry := bson.M{
-		"message":   logMessage,
-		"timestamp": time.Now(),
-	}
-
-	_, err := logCollection.InsertOne(context.Background(), logEntry)
-	if (err != nil) {
-		return fmt.Errorf("failed to write log to MongoDB: %w", err)
-	}
-
-	return nil
-}

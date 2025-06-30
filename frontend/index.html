@@ -4,12 +4,136 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cobrowse Automation Backend Demo</title>
-    <link rel="stylesheet" href="styles.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            background-color: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            max-width: 800px;
+            margin: 30px auto;
+        }
+        h1, h2 {
+            color: #0056b3;
+            text-align: center;
+        }
+        .section {
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-radius: 6px;
+            background-color: #fdfdfd;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"] {
+            width: calc(100% - 22px);
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.2s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .status-buttons {
+            display: none;
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #e9ecef;
+            border-radius: 5px;
+        }
+        .status-buttons.show {
+            display: block;
+        }
+        .status-button {
+            background-color: #28a745;
+        }
+        .status-button:hover {
+            background-color: #218838;
+        }
+        .error-button {
+            background-color: #dc3545;
+        }
+        .error-button:hover {
+            background-color: #c82333;
+        }
+        .loading {
+            background-color: #ffc107;
+            color: #212529;
+        }
+        .loading:hover {
+            background-color: #e0a800;
+        }
+        #responseDisplay {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e9ecef;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            min-height: 100px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .success {
+            color: green;
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+        }
+        .error {
+            color: red;
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+        }
+        .info {
+            color: #0c5460;
+            background-color: #d1ecf1;
+            border-color: #bee5eb;
+        }
+        .build-info {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+    </style>
 </head>
 <body>
     <div class="container">
         <h1>Cobrowse Automation Backend Demo</h1>
-        <p style="text-align: center;">Send requests to your Go backend.</p>
+        <p style="text-align: center;">Send requests to your Go backend and track job completion.</p>
 
         <hr>
 
@@ -28,19 +152,39 @@
                 <input type="text" id="setupPartnerId" value="12345">
             </div>
             <button id="setupPartnerBtn">Setup Partner</button>
+            
+            <div id="setupStatusButtons" class="status-buttons">
+                <div class="build-info">
+                    <strong>Build #<span id="setupBuildNumber">-</span></strong> | 
+                    Job: <span id="setupJobName">-</span>
+                </div>
+                <button id="setupGetStatusBtn" class="status-button">Get Status</button>
+                <button id="setupGetErrorBtn" class="error-button">Get Console Logs</button>
+                <button id="setupTrackCompletionBtn" class="loading">Track to Completion</button>
+            </div>
         </div>
 
         <div class="section">
             <h2>Update License</h2>
             <div class="form-group">
                 <label for="updateLicenseKey">License Key:</label>
-                <input type="text" id="updateLicenseKey" value="lic-456-new">
+                <input type="text" id="updateLicenseKey" value="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NjE4Njg4MDAsImlhdCI6MTcyNjc0OTc1NywibGltaXRzIjp7Im1lbWJlcnMiOjEwLCJwbGF0Zm9ybXMiOlsiaW9zIiwiYW5kcm9pZCIsIndlYiIsIndpbmRvd3MiLCJtYWNvcyJdfSwiZG9tYWluIjoicWE2LWNvYnJvd3NlLnNwcmlua2xyLmNvbSIsImlzcyI6ImNvYnJvd3NlLmlvIn0.MZz8BAh-W35aCHiv5Tw-C7A0KdDmwN4OPXbRDPoZhziDl6DlvlTtVn8kr3ITNR8_3j9Wxd009cqCRBgGdLRQ-_HCB8jamnKcWjcm5bseEdoiUGNq2gsBlXam37Wbqldm2IK0JU5YX-GQvkDgQBjJzRUAkO-DDdqy3BEZ853akkkRKBV3MQeJ9vG_Dl39OlBIKIGZulzgn2FJ1zcO_PDSmmZS2tFZhu1QqSGuPh835KZy673o3uY7JpWdYpI8tRA6cf0QjwQ-PuXtNPaZnpSl23OrpBf24cOTNK_siapKvSStPgBH-h-iGfVRalcSY0YQTJCPrj-PtWJBCnG23CFOKg">
             </div>
             <div class="form-group">
                 <label for="updateDomain">Domain:</label>
-                <input type="text" id="updateDomain" value="example.com">
+                <input type="text" id="updateDomain" value="qa6-cobrowse.sprinklr.com">
             </div>
             <button id="updateLicenseBtn">Update License</button>
+            
+            <div id="updateStatusButtons" class="status-buttons">
+                <div class="build-info">
+                    <strong>Build #<span id="updateBuildNumber">-</span></strong> | 
+                    Job: <span id="updateJobName">-</span>
+                </div>
+                <button id="updateGetStatusBtn" class="status-button">Get Status</button>
+                <button id="updateGetErrorBtn" class="error-button">Get Console Logs</button>
+                <button id="updateTrackCompletionBtn" class="loading">Track to Completion</button>
+            </div>
         </div>
 
         <hr>
@@ -49,19 +193,21 @@
         <pre id="responseDisplay"></pre>
     </div>
 
-
     <script>
         const JENKINS_BASE = 'http://localhost:8080';
-
-        const JOB_NAME     = 'Cobrowse-Automation';
-
-        const TOKEN        = 'my-secret-token';      
-
+        const JOB_NAME = 'Cobrowse-Automation';
+        const TOKEN = 'my-secret-token';
         const AUTH_HEADER_VALUE = 'Basic ' + btoa('girvar:11bba846aa31371342159146a6f81ea44b');
-
         const BUILD_URL = `${JENKINS_BASE}/job/${JOB_NAME}/buildWithParameters`;
         const CRUMB_URL = `${JENKINS_BASE}/crumbIssuer/api/json`;
 
+        // Global variables to track current builds
+        let currentBuilds = {
+            setup: { buildNumber: null, queueUrl: null },
+            update: { buildNumber: null, queueUrl: null }
+        };
+
+        // Fetch Jenkins CSRF crumb
         async function fetchCrumb() {
             const res = await fetch(CRUMB_URL, {
                 headers: { 'Authorization': AUTH_HEADER_VALUE }
@@ -71,58 +217,291 @@
             return { crumb, crumbRequestField };
         }
 
-        async function triggerJenkins(params) {
+        // Main function to trigger Jenkins job and get queue URL
+        async function triggerJenkins(params, buildType) {
             const display = document.getElementById('responseDisplay');
-            display.textContent = 'Triggering Jenkins…';
-            display.className = '';
+            display.textContent = 'Triggering Jenkins job...';
+            display.className = 'info';
 
             try {
                 const { crumb, crumbRequestField } = await fetchCrumb();
-
                 const qs = new URLSearchParams({ token: TOKEN, ...params }).toString();
 
                 const res = await fetch(`${BUILD_URL}?${qs}`, {
                     method: 'POST',
                     headers: {
-                    'Authorization': AUTH_HEADER_VALUE,
-                    [crumbRequestField]: crumb
+                        'Authorization': AUTH_HEADER_VALUE,
+                        [crumbRequestField]: crumb
                     }
                 });
 
                 if (res.ok) {
-                    display.className = 'success';
-                    display.textContent = `✅ Job queued successfully (HTTP ${res.status})`;
+                    const location = res.headers.get('Location');
+                    if (location) {
+                        const queueUrl = location + 'api/json';
+                        currentBuilds[buildType].queueUrl = queueUrl;
+                        
+                        display.className = 'success';
+                        display.textContent = `✅ Job queued successfully (HTTP ${res.status})\nQueue URL: ${queueUrl}\nWaiting for build number...`;
+                        
+                        // Wait for build number
+                        const buildNumber = await waitForBuildNumber(queueUrl, buildType);
+                        currentBuilds[buildType].buildNumber = buildNumber;
+                        
+                        // Show status buttons
+                        const statusButtons = document.getElementById(`${buildType}StatusButtons`);
+                        const buildNumSpan = document.getElementById(`${buildType}BuildNumber`);
+                        const jobNameSpan = document.getElementById(`${buildType}JobName`);
+                        
+                        buildNumSpan.textContent = buildNumber;
+                        jobNameSpan.textContent = JOB_NAME;
+                        statusButtons.classList.add('show');
+                        
+                        display.textContent = `✅ Build #${buildNumber} started successfully!\nYou can now track its status using the buttons above.`;
+                        
+                        return buildNumber;
+                    } else {
+                        throw new Error('No Location header in response');
+                    }
                 } else {
-                    display.className = 'error';
-                    display.textContent = `❌ Trigger failed (HTTP ${res.status})`;
+                    throw new Error(`HTTP ${res.status}: ${res.statusText}`);
                 }
-
             } catch (err) {
                 display.className = 'error';
-                display.textContent = `Error: ${err.message}`;
+                display.textContent = `❌ Error: ${err.message}`;
+                throw err;
             }
         }
 
-        document.getElementById('setupPartnerBtn')
-            .addEventListener('click', () => {
-                triggerJenkins({
-                    LICENSE_KEY: document.getElementById('setupLicenseKey').value,
-                    DOMAIN:      document.getElementById('setupDomain').value,
-                    PARTNER_ID:  document.getElementById('setupPartnerId').value,
-                    OPERATION: 'cobrowse-setup-for-partner',
-                });
-            });
+        // Wait for queue item to get a build number
+        async function waitForBuildNumber(queueUrl, buildType) {
+            const display = document.getElementById('responseDisplay');
+            let attempts = 0;
+            const maxAttempts = 60; // 5 minutes with 5-second intervals
 
-        document.getElementById('updateLicenseBtn')
-            .addEventListener('click', () => {
-                triggerJenkins({
-                    LICENSE_KEY: document.getElementById('updateLicenseKey').value,
-                    DOMAIN:      document.getElementById('updateDomain').value,
-                    PARTNER_ID: '',
-                    OPERATION: 'cobrowse-update-license-key',
-                });
+            while (attempts < maxAttempts) {
+                try {
+                    const res = await fetch(queueUrl, {
+                        headers: { 'Authorization': AUTH_HEADER_VALUE }
+                    });
+                    
+                    if (!res.ok) {
+                        throw new Error(`Failed to fetch queue info: HTTP ${res.status}`);
+                    }
+                    
+                    const queueInfo = await res.json();
+                    
+                    if (queueInfo.executable && queueInfo.executable.number) {
+                        return queueInfo.executable.number;
+                    }
+                    
+                    if (queueInfo.cancelled) {
+                        throw new Error('Build was cancelled');
+                    }
+                    
+                    attempts++;
+                    display.textContent = `⏳ Waiting for build to start... (${attempts}/${maxAttempts})\nQueue status: ${queueInfo.why || 'In queue'}`;
+                    
+                    await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5 seconds
+                } catch (err) {
+                    throw new Error(`Error waiting for build number: ${err.message}`);
+                }
+            }
+            
+            throw new Error('Timeout waiting for build to start');
+        }
+
+        // Fetch build status
+        async function fetchBuildStatus(buildNumber) {
+            const url = `${JENKINS_BASE}/job/${JOB_NAME}/${buildNumber}/api/json?tree=result,building,duration,timestamp`;
+            const res = await fetch(url, {
+                headers: { 'Authorization': AUTH_HEADER_VALUE }
             });
+            
+            if (!res.ok) {
+                throw new Error(`Failed to fetch build status: HTTP ${res.status}`);
+            }
+            
+            return await res.json();
+        }
+
+        // Fetch build console logs
+        async function fetchBuildConsole(buildNumber) {
+            const url = `${JENKINS_BASE}/job/${JOB_NAME}/${buildNumber}/consoleText`;
+            const res = await fetch(url, {
+                headers: { 'Authorization': AUTH_HEADER_VALUE }
+            });
+            
+            if (!res.ok) {
+                throw new Error(`Failed to fetch console logs: HTTP ${res.status}`);
+            }
+            
+            return await res.text();
+        }
+
+        // Track build to completion
+        async function trackBuildToCompletion(buildNumber, buildType) {
+            const display = document.getElementById('responseDisplay');
+            const trackBtn = document.getElementById(`${buildType}TrackCompletionBtn`);
+            
+            trackBtn.disabled = true;
+            trackBtn.textContent = 'Tracking...';
+            
+            try {
+                let attempts = 0;
+                const maxAttempts = 120; // 20 minutes with 10-second intervals
+                
+                while (attempts < maxAttempts) {
+                    const buildInfo = await fetchBuildStatus(buildNumber);
+                    
+                    if (!buildInfo.building && buildInfo.result) {
+                        // Build completed
+                        const duration = Math.round(buildInfo.duration / 1000);
+                        const status = buildInfo.result;
+                        const timestamp = new Date(buildInfo.timestamp);
+                        
+                        display.className = status === 'SUCCESS' ? 'success' : 'error';
+                        display.textContent = `🎯 Build #${buildNumber} completed!\n` +
+                            `Status: ${status}\n` +
+                            `Duration: ${duration} seconds\n` +
+                            `Finished: ${timestamp.toLocaleString()}`;
+                        
+                        if (status !== 'SUCCESS') {
+                            display.textContent += '\n\nUse "Get Console Logs" to see error details.';
+                        }
+                        
+                        trackBtn.disabled = false;
+                        trackBtn.textContent = 'Track to Completion';
+                        return;
+                    }
+                    
+                    // Build still running
+                    attempts++;
+                    const elapsed = Math.round((Date.now() - buildInfo.timestamp) / 1000);
+                    display.className = 'info';
+                    display.textContent = `⏳ Build #${buildNumber} is running...\n` +
+                        `Elapsed: ${elapsed} seconds\n` +
+                        `Check ${attempts}/${maxAttempts}`;
+                    
+                    await new Promise(resolve => setTimeout(resolve, 10000)); // Wait 10 seconds
+                }
+                
+                throw new Error('Timeout waiting for build completion');
+            } catch (err) {
+                display.className = 'error';
+                display.textContent = `❌ Error tracking build: ${err.message}`;
+                trackBtn.disabled = false;
+                trackBtn.textContent = 'Track to Completion';
+            }
+        }
+
+        // Event listeners for Setup Partner
+        document.getElementById('setupPartnerBtn').addEventListener('click', async () => {
+            await triggerJenkins({
+                LICENSE_KEY: document.getElementById('setupLicenseKey').value,
+                DOMAIN: document.getElementById('setupDomain').value,
+                PARTNER_ID: document.getElementById('setupPartnerId').value,
+                OPERATION: 'cobrowse-setup-for-partner',
+            }, 'setup');
+        });
+
+        document.getElementById('setupGetStatusBtn').addEventListener('click', async () => {
+            const buildNumber = currentBuilds.setup.buildNumber;
+            if (!buildNumber) return;
+            
+            const display = document.getElementById('responseDisplay');
+            try {
+                const buildInfo = await fetchBuildStatus(buildNumber);
+                const duration = buildInfo.duration ? Math.round(buildInfo.duration / 1000) : 'N/A';
+                const timestamp = new Date(buildInfo.timestamp);
+                
+                display.className = buildInfo.result === 'SUCCESS' ? 'success' : 
+                                   buildInfo.result ? 'error' : 'info';
+                display.textContent = `📊 Build #${buildNumber} Status:\n` +
+                    `Result: ${buildInfo.result || 'RUNNING'}\n` +
+                    `Building: ${buildInfo.building ? 'Yes' : 'No'}\n` +
+                    `Duration: ${duration} seconds\n` +
+                    `Started: ${timestamp.toLocaleString()}`;
+            } catch (err) {
+                display.className = 'error';
+                display.textContent = `❌ Error fetching status: ${err.message}`;
+            }
+        });
+
+        document.getElementById('setupGetErrorBtn').addEventListener('click', async () => {
+            const buildNumber = currentBuilds.setup.buildNumber;
+            if (!buildNumber) return;
+            
+            const display = document.getElementById('responseDisplay');
+            try {
+                const consoleLogs = await fetchBuildConsole(buildNumber);
+                display.className = 'info';
+                display.textContent = `📝 Console Logs for Build #${buildNumber}:\n\n${consoleLogs}`;
+            } catch (err) {
+                display.className = 'error';
+                display.textContent = `❌ Error fetching console logs: ${err.message}`;
+            }
+        });
+
+        document.getElementById('setupTrackCompletionBtn').addEventListener('click', async () => {
+            const buildNumber = currentBuilds.setup.buildNumber;
+            if (!buildNumber) return;
+            await trackBuildToCompletion(buildNumber, 'setup');
+        });
+
+        // Event listeners for Update License (similar pattern)
+        document.getElementById('updateLicenseBtn').addEventListener('click', async () => {
+            await triggerJenkins({
+                LICENSE_KEY: document.getElementById('updateLicenseKey').value,
+                DOMAIN: document.getElementById('updateDomain').value,
+                PARTNER_ID: '',
+                OPERATION: 'cobrowse-update-license-key',
+            }, 'update');
+        });
+
+        document.getElementById('updateGetStatusBtn').addEventListener('click', async () => {
+            const buildNumber = currentBuilds.update.buildNumber;
+            if (!buildNumber) return;
+            
+            const display = document.getElementById('responseDisplay');
+            try {
+                const buildInfo = await fetchBuildStatus(buildNumber);
+                const duration = buildInfo.duration ? Math.round(buildInfo.duration / 1000) : 'N/A';
+                const timestamp = new Date(buildInfo.timestamp);
+                
+                display.className = buildInfo.result === 'SUCCESS' ? 'success' : 
+                                   buildInfo.result ? 'error' : 'info';
+                display.textContent = `📊 Build #${buildNumber} Status:\n` +
+                    `Result: ${buildInfo.result || 'RUNNING'}\n` +
+                    `Building: ${buildInfo.building ? 'Yes' : 'No'}\n` +
+                    `Duration: ${duration} seconds\n` +
+                    `Started: ${timestamp.toLocaleString()}`;
+            } catch (err) {
+                display.className = 'error';
+                display.textContent = `❌ Error fetching status: ${err.message}`;
+            }
+        });
+
+        document.getElementById('updateGetErrorBtn').addEventListener('click', async () => {
+            const buildNumber = currentBuilds.update.buildNumber;
+            if (!buildNumber) return;
+            
+            const display = document.getElementById('responseDisplay');
+            try {
+                const consoleLogs = await fetchBuildConsole(buildNumber);
+                display.className = 'info';
+                display.textContent = `📝 Console Logs for Build #${buildNumber}:\n\n${consoleLogs}`;
+            } catch (err) {
+                display.className = 'error';
+                display.textContent = `❌ Error fetching console logs: ${err.message}`;
+            }
+        });
+
+        document.getElementById('updateTrackCompletionBtn').addEventListener('click', async () => {
+            const buildNumber = currentBuilds.update.buildNumber;
+            if (!buildNumber) return;
+            await trackBuildToCompletion(buildNumber, 'update');
+        });
     </script>
-
 </body>
 </html>
