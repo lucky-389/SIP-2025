@@ -40,7 +40,7 @@ func decodeYAMLBytes(data []byte) (*yaml.Node, error) {
 func DeployValuesFile(cfg *config.Config, valuesRoot *yaml.Node) error {
 	// log.Println("Attempting to orchestrate deployment of values.yaml file via Merge Request...")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
 	defer cancel()
 
 	//	FOR TESTING ONLY
@@ -121,7 +121,7 @@ func GetValuesFileNode(cfg *config.Config) (*yaml.Node, error) {
 func UpdateValuesFile(cfg *config.Config, valuesRoot *yaml.Node) error {
 	// log.Println("Attempting to orchestrate update of values.yaml file via Merge Request...")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
 	defer cancel()
 
 	targetBranch := cfg.GitlabBranchName

@@ -49,7 +49,7 @@ func UpdateLicense(cfg *config.Config) error {
 		return fmt.Errorf("error setting file path: %w", err)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second) // Specific context for this operation
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second) // Specific context for this operation
 	defer cancel()
 
 	// Get the Yaml file from Gitlab

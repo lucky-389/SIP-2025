@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+
 	// "log"
 	"net/http"
 	"time"
@@ -21,7 +22,7 @@ type Pipeline struct {
 
 // ListMergeRequestPipelines fetches the pipelines for the given MR.
 func ListMergeRequestPipelines(cfg *config.Config, mrIID int) ([]Pipeline, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
 	defer cancel()
 
 	url := fmt.Sprintf("%s/projects/%s/merge_requests/%d/pipelines",
@@ -135,7 +136,7 @@ func AutoMergeMR(cfg *config.Config, sourceBranch string, mrTitle string, mrDesc
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
 	defer cancel()
 
 	url := fmt.Sprintf("%s/projects/%s/merge_requests/%d/merge?merge_when_pipeline_succeeds=true", cfg.GitlabBaseUrl, cfg.GitlabProjectID, mr.IID)
@@ -162,7 +163,7 @@ func AutoMergeMR(cfg *config.Config, sourceBranch string, mrTitle string, mrDesc
 
 func GetMergeRequest(cfg *config.Config, mrIID int) (*CreateMergeRequestResponse, error) {
 
-	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
 	defer cancel()
 
 	url := fmt.Sprintf("%s/projects/%s/merge_requests/%d", cfg.GitlabBaseUrl, cfg.GitlabProjectID, mrIID)
@@ -192,7 +193,7 @@ func GetMergeRequest(cfg *config.Config, mrIID int) (*CreateMergeRequestResponse
 
 // RaiseMergeRequest creates a new merge request in GitLab.
 func RaiseMergeRequest(cfg *config.Config, sourceBranch string, targetBranch string, title string, description string) (*CreateMergeRequestResponse, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
 	defer cancel()
 
 	payload := CreateMergeRequestPayload{

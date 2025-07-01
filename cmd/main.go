@@ -67,7 +67,7 @@ func main() {
 	log.SetOutput(&buf)
 	log.SetFlags(0)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
 	defer cancel()
 
 	cfg := config.NewConfigFromInput(*licenseKey, *domain, *partnerId)
