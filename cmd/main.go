@@ -15,17 +15,17 @@ func cobrowseSetup(cfg *config.Config, ctx context.Context) error {
 
 	var err error
 	cfg.MongoClient, err = config.NewMongoClient(ctx, cfg.MongoDBUri)
-	if err != nil {
+	if (err != nil) {
 		return err
 	}
 
 	err = config.LoadDeploymentConfigs(cfg)
-	if err != nil {
+	if (err != nil) {
 		return err
 	}
 
 	err = service.SetupPartner(cfg)
-	if err != nil {
+	if (err != nil) {
 		return err
 	}
 
@@ -36,17 +36,33 @@ func licenseUpdate(cfg *config.Config, ctx context.Context) error {
 
 	var err error
 	cfg.MongoClient, err = config.NewMongoClient(ctx, cfg.MongoDBUri)
-	if err != nil {
+	if (err != nil) {
 		return err
 	}
 
 	err = config.LoadBaseConfigs(cfg)
-	if err != nil {
+	if (err != nil) {
 		return err
 	}
 
 	err = service.UpdateLicense(cfg)
-	if err != nil {
+	if (err != nil) {
+		return err
+	}
+
+	return nil
+}
+
+func UpdateStatusError(cfg *config.Config, ctx context.Context) error {
+
+	var err error
+	cfg.MongoClient, err = config.NewMongoClient(ctx, cfg.MongoDBUri)
+	if (err != nil) {
+		return err
+	}
+
+	err = config.UpdateDnsTriggering(cfg, ctx)
+	if (err != nil) {
 		return err
 	}
 
@@ -73,22 +89,30 @@ func main() {
 	cfg := config.NewConfigFromInput(*licenseKey, *domain, *partnerId)
 	var err error
 
-	if *operation == "cobrowse-setup-for-partner" {
+	if (*operation == "cobrowse-setup-for-partner") {
 		err = cobrowseSetup(&cfg, ctx)
 
-	} else if *operation == "cobrowse-update-license-key" {
+	} else if (*operation == "cobrowse-update-license-key") {
 		err = licenseUpdate(&cfg, ctx)
+
+	} else if (*operation == "update-status-error") {
+		err = UpdateStatusError(&cfg, ctx)
 	}
 
-	if (*operation == "cobrowse-setup-for-partner") || (*operation == "cobrowse-update-license-key") {
-		if err != nil {
+	if ((*operation == "cobrowse-setup-for-partner") || (*operation == "cobrowse-update-license-key")) {
+		if (err != nil) {
 			config.WriteLogToMongoDB(&cfg, buf.String(), err.Error())
 
 		} else {
 			config.WriteLogToMongoDB(&cfg, buf.String(), "")
 		}
+	} else if (*operation == "update-status-error") {
+		
 	} else {
 		config.WriteLogToMongoDB(&cfg, buf.String(), "Invalid operation specified. Valid operations are: 'cobrowse-setup-for-partner', 'cobrowse-update-license-key'.")
+		return
 	}
+
+	cfg.MongoClient.Disconnect(ctx)
 
 }

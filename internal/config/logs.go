@@ -2,6 +2,8 @@ package config
 
 import (
 	"context"
+	"fmt"
+
 	"go.mongodb.org/mongo-driver/bson"
 )
 
@@ -17,4 +19,29 @@ func WriteLogToMongoDB(cfg *Config, logMessage string, err string) {
 
 	logCollection.InsertOne(context.Background(), logEntry)
 
+}
+
+func UpdateDnsTriggering(cfg *Config, ctx context.Context) error {
+
+	logCollection := cfg.MongoClient.Database(cfg.MongoDbName).Collection(cfg.CobrowseLogsCollection)
+	// update the DNS triggering status in the database
+	_, err := logCollection.UpdateOne(
+		ctx,
+		bson.M{"jobId": cfg.JobId},
+		bson.A{
+			bson.M{
+				"$set": bson.M{
+					"status": bson.M{
+						"$concat": bson.A{"$status", "\nDNS triggering successful"},
+					},
+					"dnsTriggering": true,
+				},
+			},
+		},
+	)
+	if (err != nil) {
+		return fmt.Errorf("failed to update DNS triggering status: %w", err)
+	}
+
+	return nil
 }
