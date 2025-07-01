@@ -7,32 +7,38 @@ import (
 )
 
 type Config struct {
-	GitlabAccessToken string
-	GitlabProjectID string
-	GitlabBranchName string
-	GitlabFilePath string
-	ReleaseName string
-	HelmChartPath string
-	CobrowseMongoDbUrl string
-	CobrowseRedisUrl string
-	CobrowseRedisDbNo int
-	GitlabBaseUrl string
-	K8sClusterNamespace string
-
-	LicenseKey string
-	Domain string
-	PartnerId string
-
-	MongoClient *mongo.Client
-
+	// environment variables (mongoDB details)
 	MongoDBUri string
 	MongoDbName string
 	CobrowseMongoDbUrlCollection string
 	CobrowseRedisUrlCollection string
 	CobrowseConfigCollection string
 	CobrowseLogsCollection string
-
+	// jenkins job id
 	JobId string
+
+	// gitlab repo details
+	GitlabBaseUrl string
+	GitlabAccessToken string
+	GitlabProjectID string
+	GitlabBranchName string
+	GitlabFilePath string
+	HelmChartPath string
+
+	// values.yaml details
+	ReleaseName string
+	CobrowseMongoDbUrl string
+	CobrowseRedisUrl string
+	CobrowseRedisDbNo int
+	K8sClusterNamespace string
+
+	// input parameters
+	LicenseKey string
+	Domain string
+	PartnerId string
+
+	// mongoDB client
+	MongoClient *mongo.Client
 }
 
 func initMongoConnectionConfig(cfg *Config) {

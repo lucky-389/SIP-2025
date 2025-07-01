@@ -3,8 +3,6 @@ package config
 import (
 	"context"
 	"fmt"
-
-	// "log"
 	"time"
 
 	"go.mongodb.org/mongo-driver/bson"
@@ -19,10 +17,8 @@ func NewMongoClient(ctx context.Context, uri string) (*mongo.Client, error) {
 		return nil, fmt.Errorf("failed to connect to MongoDB: %w", err)
 	}
 
-	// Ping the MongoDB server to ensure the connection is established and healthy
 	err = client.Ping(ctx, nil)
 	if err != nil {
-		// If ping fails, ensure client is disconnected before returning error
 		client.Disconnect(ctx)
 		return nil, fmt.Errorf("failed to ping MongoDB: %w", err)
 	}
@@ -30,7 +26,6 @@ func NewMongoClient(ctx context.Context, uri string) (*mongo.Client, error) {
 	return client, nil
 }
 
-// fetches the latest Cobrowse MongoDB URL from the database.
 func loadCobrowseMongoURL(cfg *Config, ctx context.Context) error {
 
 	mongoUrlCollection := cfg.MongoClient.Database(cfg.MongoDbName).Collection(cfg.CobrowseMongoDbUrlCollection)
@@ -47,7 +42,6 @@ func loadCobrowseMongoURL(cfg *Config, ctx context.Context) error {
 	return nil
 }
 
-// fetches the latest Redis URL, increments the last redis database number used by 1
 func loadAndUpdateCobrowseRedisURL(cfg *Config, ctx context.Context) error {
 
 	redisUrlCollection := cfg.MongoClient.Database(cfg.MongoDbName).Collection(cfg.CobrowseRedisUrlCollection)
@@ -63,7 +57,6 @@ func loadAndUpdateCobrowseRedisURL(cfg *Config, ctx context.Context) error {
 	cfg.CobrowseRedisUrl = resultRedis.URL
 	cfg.CobrowseRedisDbNo = resultRedis.LastRedisDbNo + 1
 
-	// find and update the lastRedisDbNoUsed in MongoDB
 	resultRedis.LastRedisDbNo++
 	_, err = redisUrlCollection.UpdateOne(ctx, bson.M{"url": resultRedis.URL}, bson.M{"$set": bson.M{"lastDbNoUsed": resultRedis.LastRedisDbNo}})
 	if err != nil {
@@ -73,7 +66,6 @@ func loadAndUpdateCobrowseRedisURL(cfg *Config, ctx context.Context) error {
 	return nil
 }
 
-// fetches configurations used to interact with gilab and kubernetes
 func loadSystemConfig(cfg *Config, ctx context.Context) error {
 
 	cobrowseConfigCollection := cfg.MongoClient.Database(cfg.MongoDbName).Collection(cfg.CobrowseConfigCollection)
@@ -103,23 +95,19 @@ func loadSystemConfig(cfg *Config, ctx context.Context) error {
 
 func LoadDeploymentConfigs(cfg *Config) error {
 
-	// Create a context with a timeout of 10s for MongoDB operations
 	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
 	defer cancel()
 
-	// Load mongo URL
 	err := loadCobrowseMongoURL(cfg, ctx)
 	if err != nil {
 		return fmt.Errorf("failed to load Cobrowse MongoDB URL: %w", err)
 	}
 
-	// Load and update Redis URL
 	err = loadAndUpdateCobrowseRedisURL(cfg, ctx)
 	if err != nil {
 		return fmt.Errorf("failed to load and update Cobrowse Redis URL: %w", err)
 	}
 
-	// Load system configuration
 	err = loadSystemConfig(cfg, ctx)
 	if err != nil {
 		return fmt.Errorf("failed to load system configuration: %w", err)
@@ -131,11 +119,9 @@ func LoadDeploymentConfigs(cfg *Config) error {
 // LoadBaseConfigs loads only the essential system configurations, used to update values.yaml file
 func LoadBaseConfigs(cfg *Config) error {
 
-	// Create a context with a timeout of 10s for MongoDB operations
 	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
 	defer cancel()
 
-	// Load system configuration
 	err := loadSystemConfig(cfg, ctx)
 	if err != nil {
 		return fmt.Errorf("failed to load system configuration: %w", err)

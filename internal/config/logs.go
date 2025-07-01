@@ -21,10 +21,10 @@ func WriteLogToMongoDB(cfg *Config, logMessage string, err string) {
 
 }
 
+//  updates the DNS triggering status in the MongoDB collection
 func UpdateDnsTriggering(cfg *Config, ctx context.Context) error {
 
 	logCollection := cfg.MongoClient.Database(cfg.MongoDbName).Collection(cfg.CobrowseLogsCollection)
-	// update the DNS triggering status in the database
 	_, err := logCollection.UpdateOne(
 		ctx,
 		bson.M{"jobId": cfg.JobId},
@@ -32,7 +32,7 @@ func UpdateDnsTriggering(cfg *Config, ctx context.Context) error {
 			bson.M{
 				"$set": bson.M{
 					"status": bson.M{
-						"$concat": bson.A{"$status", "\nDNS triggering successful"},
+						"$concat": bson.A{"$status", "\nDNS mapping is successful"},
 					},
 					"dnsTriggering": true,
 				},

@@ -4,9 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	// "log"
-	// "net/http"
-
 	"project/internal/config"
 
 	"github.com/golang-jwt/jwt/v4"
@@ -47,7 +44,6 @@ func validatePartnerId(cfg *config.Config) (error) {
 }
 
 func setFilePath(cfg *config.Config) (error) {
-	// Determine the folder based on the domain
 	var folder string = cfg.Domain
 	if (strings.HasPrefix(folder, "https://")) {
 		folder = strings.TrimPrefix(folder, "https://")
