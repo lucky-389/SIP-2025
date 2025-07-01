@@ -15,18 +15,9 @@ import (
 
 func updateValuesNode(cfg *config.Config, root *yaml.Node) *yaml.Node {
 
-	// Here i know the indexes of the nodes, but you can also iterate through the nodes to find the one you want to update
-	// root.Content[0].Content[7].Value = cfg.LicenseKey // Update the license key
-	// root.Content[0].Content[2].HeadComment = "\n"
-	// root.Content[0].Content[22].HeadComment = "\n"
-	// root.Content[0].Content[28].HeadComment = "\n"
-	// root.Content[0].Content[30].HeadComment = "\n"
-	// root.Content[0].Content[32].HeadComment = "\n"
-	// root.Content[0].Content[34].HeadComment = "\n"
-
 	// for loop to update the license key
 	for i := 0; i < len(root.Content[0].Content); i++ {
-		if root.Content[0].Content[i].Value == "licenseKey" {
+		if (root.Content[0].Content[i].Value == "licenseKey") {
 			root.Content[0].Content[i+1].Value = cfg.LicenseKey
 			break
 		}
