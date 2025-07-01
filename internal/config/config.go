@@ -1,9 +1,7 @@
 package config
 
 import (
-	// "fmt"
 	"os"
-	// "log"
 
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -47,9 +45,7 @@ func initMongoConnectionConfig(cfg *Config) {
 
 	cfg.JobId = os.Getenv("job_id")
 
-	// FOR TESTING ONLY
-	// log.Println("MongoDB URI:", cfg.MongoDBUri)
-	// FOR TESTING ONLY
+
 }
 
 // creates and initializes a new Config struct with provided basic input parameters

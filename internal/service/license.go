@@ -36,7 +36,7 @@ func updateValuesNode(cfg *config.Config, root *yaml.Node) *yaml.Node {
 }
 
 func UpdateLicense(cfg *config.Config) error {
-	log.Println("Updating license key...")
+	// log.Println("Updating license key...")
 
 	// validate the input values
 	err := validateDomain(cfg)

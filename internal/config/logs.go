@@ -11,7 +11,7 @@ func WriteLogToMongoDB(cfg *Config, logMessage string, err string) {
 
 	logEntry := bson.M{
 		"jobId":     cfg.JobId,
-		"status":	 logMessage,
+		"status":    logMessage,
 		"error":     err,
 	}
 

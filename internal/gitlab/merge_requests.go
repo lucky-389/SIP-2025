@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
+	// "log"
 	"net/http"
 	"time"
 
@@ -151,7 +151,7 @@ func AutoMergeMR(cfg *config.Config, sourceBranch string, mrTitle string, mrDesc
 		return fmt.Errorf("auto-merge failed (status %s): %s", resp.Status, string(body))
 	}
 
-	log.Printf("Waiting for merge request to be merged...")
+	// log.Printf("Waiting for merge request to be merged...")
 	err = waitForMerge(cfg, mr.IID)
 	if err != nil {
 		return fmt.Errorf("failed to wait for merge request to be merged: %w", err)
@@ -242,7 +242,7 @@ func RaiseMergeRequest(cfg *config.Config, sourceBranch string, targetBranch str
 	}
 
 	// FOR TESTING ONLY
-	log.Printf("merge status: %s\n", mrResponse.MergeStatus)
+	// log.Printf("merge status: %s\n", mrResponse.MergeStatus)
 	// FOR TESTING ONLY
 
 	return &mrResponse, nil

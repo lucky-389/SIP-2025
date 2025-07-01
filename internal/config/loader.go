@@ -3,7 +3,7 @@ package config
 import (
 	"context"
 	"fmt"
-	"log"
+	// "log"
 	"time"
 
 	"go.mongodb.org/mongo-driver/bson"
@@ -13,7 +13,6 @@ import (
 
 func NewMongoClient(ctx context.Context, uri string) (*mongo.Client, error) {
 
-	log.Println("Attempting to establish persistent MongoDB connection...")
 	client, err := mongo.Connect(ctx, options.Client().ApplyURI(uri))
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to MongoDB: %w", err)
@@ -23,14 +22,10 @@ func NewMongoClient(ctx context.Context, uri string) (*mongo.Client, error) {
 	err = client.Ping(ctx, nil)
 	if err != nil {
 		// If ping fails, ensure client is disconnected before returning error
-		disconnectErr := client.Disconnect(ctx)
-		if disconnectErr != nil {
-			log.Printf("warning: failed to disconnect MongoDB client after ping failure: %v\n", disconnectErr)
-		}
+		client.Disconnect(ctx)
 		return nil, fmt.Errorf("failed to ping MongoDB: %w", err)
 	}
 
-	log.Println("Persistent MongoDB connection established.")
 	return client, nil
 }
 

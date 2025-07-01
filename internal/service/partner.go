@@ -105,7 +105,7 @@ func createValuesNode(cfg *config.Config) *yaml.Node {
 
 // SetupPartner initializes a new partner by creating a values.yaml file in the GitLab repository
 func SetupPartner(cfg *config.Config) error {
-	log.Println("Creating values.yaml file...")
+	// log.Println("Creating values.yaml file...")
 
 	// validate the domain
 	err := validateDomain(cfg)
@@ -137,7 +137,7 @@ func SetupPartner(cfg *config.Config) error {
 	if err != nil {
 		return fmt.Errorf("error creating helm chart: %w", err)
 	}
-	log.Println("New partner created successfully with values.yaml file at", cfg.GitlabFilePath)
+	log.Println("New partner created successfully")
 
 	return nil
 }
