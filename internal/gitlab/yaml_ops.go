@@ -93,7 +93,8 @@ func DeployValuesFile(cfg *config.Config, valuesRoot *yaml.Node) error {
 		return fmt.Errorf("failed to auto-merge %w", err)
 	}
 
-	log.Printf("Merge Request successfully raised and merged to deploy values.yaml for partner %s", cfg.PartnerId)
+	// log.Printf("Merge Request successfully raised and merged to deploy values.yaml for partner %s", cfg.PartnerId)
+	log.Printf("New Release for the partner with partner id - %s is successfully added to gitlab", cfg.PartnerId)
 
 	// log.Println("Orchestration for values.yaml deployment completed successfully via Merge Request.")
 	return nil
@@ -162,7 +163,8 @@ func UpdateValuesFile(cfg *config.Config, valuesRoot *yaml.Node) error {
 	if err != nil {
 		return fmt.Errorf("failed to auto-merge merge request: %w", err)
 	}
-	log.Printf("merge request successfully raised and merged to update license key for partner %s", cfg.PartnerId)
+	// log.Printf("Merge Request successfully raised and merged to update values.yaml for partner %s", cfg.PartnerId)
+	log.Printf("License key is successfully updated for the partner with partner id - %s in gitlab", cfg.PartnerId)
 
 	// log.Println("Orchestration for values.yaml update completed successfully via Merge Request.")
 	return nil
