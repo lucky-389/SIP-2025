@@ -137,6 +137,7 @@
 
         <hr>
 
+        <!-- ──────────────────────── Setup Partner ──────────────────────── -->
         <div class="section">
             <h2>Setup Partner</h2>
             <div class="form-group">
@@ -158,12 +159,11 @@
                     <strong>Build #<span id="setupBuildNumber">-</span></strong> | 
                     Job: <span id="setupJobName">-</span>
                 </div>
-                <button id="setupGetStatusBtn" class="status-button">Get Status</button>
-                <button id="setupGetErrorBtn" class="error-button">Get Console Logs</button>
-                <button id="setupTrackCompletionBtn" class="loading">Track to Completion</button>
+                <button id="setupGetStatusBtn" class="status-button">Get Status (Live)</button>
             </div>
         </div>
 
+        <!-- ──────────────────────── Update License ──────────────────────── -->
         <div class="section">
             <h2>Update License</h2>
             <div class="form-group">
@@ -181,9 +181,7 @@
                     <strong>Build #<span id="updateBuildNumber">-</span></strong> | 
                     Job: <span id="updateJobName">-</span>
                 </div>
-                <button id="updateGetStatusBtn" class="status-button">Get Status</button>
-                <button id="updateGetErrorBtn" class="error-button">Get Console Logs</button>
-                <button id="updateTrackCompletionBtn" class="loading">Track to Completion</button>
+                <button id="updateGetStatusBtn" class="status-button">Get Status (Live)</button>
             </div>
         </div>
 
@@ -207,17 +205,18 @@
             update: { buildNumber: null, queueUrl: null }
         };
 
-        // Fetch Jenkins CSRF crumb
+        // ──────────────────── Utility Functions ────────────────────
         async function fetchCrumb() {
-            const res = await fetch(CRUMB_URL, {
-                headers: { 'Authorization': AUTH_HEADER_VALUE }
-            });
+            const res = await fetch(CRUMB_URL, { headers: { 'Authorization': AUTH_HEADER_VALUE } });
             if (!res.ok) throw new Error('Failed to get Jenkins crumb');
             const { crumb, crumbRequestField } = await res.json();
             return { crumb, crumbRequestField };
         }
 
-        // Main function to trigger Jenkins job and get queue URL
+        // Reusable delay helper
+        const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+        // ──────────────────── Trigger Jenkins Build ────────────────────
         async function triggerJenkins(params, buildType) {
             const display = document.getElementById('responseDisplay');
             display.textContent = 'Triggering Jenkins job...';
@@ -235,37 +234,28 @@
                     }
                 });
 
-                if (res.ok) {
-                    const location = res.headers.get('Location');
-                    if (location) {
-                        const queueUrl = location + 'api/json';
-                        currentBuilds[buildType].queueUrl = queueUrl;
-                        
-                        display.className = 'success';
-                        display.textContent = `✅ Job queued successfully (HTTP ${res.status})\nQueue URL: ${queueUrl}\nWaiting for build number...`;
-                        
-                        // Wait for build number
-                        const buildNumber = await waitForBuildNumber(queueUrl, buildType);
-                        currentBuilds[buildType].buildNumber = buildNumber;
-                        
-                        // Show status buttons
-                        const statusButtons = document.getElementById(`${buildType}StatusButtons`);
-                        const buildNumSpan = document.getElementById(`${buildType}BuildNumber`);
-                        const jobNameSpan = document.getElementById(`${buildType}JobName`);
-                        
-                        buildNumSpan.textContent = buildNumber;
-                        jobNameSpan.textContent = JOB_NAME;
-                        statusButtons.classList.add('show');
-                        
-                        display.textContent = `✅ Build #${buildNumber} started successfully!\nYou can now track its status using the buttons above.`;
-                        
-                        return buildNumber;
-                    } else {
-                        throw new Error('No Location header in response');
-                    }
-                } else {
-                    throw new Error(`HTTP ${res.status}: ${res.statusText}`);
-                }
+                if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+
+                const location = res.headers.get('Location');
+                if (!location) throw new Error('No Location header in response');
+
+                const queueUrl = location + 'api/json';
+                currentBuilds[buildType].queueUrl = queueUrl;
+
+                display.className = 'success';
+                display.textContent = `✅ Job queued successfully (HTTP ${res.status})\nQueue URL: ${queueUrl}\nWaiting for build number...`;
+
+                const buildNumber = await waitForBuildNumber(queueUrl);
+                currentBuilds[buildType].buildNumber = buildNumber;
+
+                // Reveal status button & populate build info
+                document.getElementById(`${buildType}StatusButtons`).classList.add('show');
+                document.getElementById(`${buildType}BuildNumber`).textContent = buildNumber;
+                document.getElementById(`${buildType}JobName`).textContent = JOB_NAME;
+
+                display.textContent = `✅ Build #${buildNumber} started successfully!\n` +
+                                      `Press "Get Status (Live)" to watch real-time progress.`;
+                return buildNumber;
             } catch (err) {
                 display.className = 'error';
                 display.textContent = `❌ Error: ${err.message}`;
@@ -273,129 +263,66 @@
             }
         }
 
-        // Wait for queue item to get a build number
-        async function waitForBuildNumber(queueUrl, buildType) {
+        async function waitForBuildNumber(queueUrl) {
             const display = document.getElementById('responseDisplay');
             let attempts = 0;
-            const maxAttempts = 60; // 5 minutes with 5-second intervals
+            const maxAttempts = 60; // 5 minutes
 
             while (attempts < maxAttempts) {
-                try {
-                    const res = await fetch(queueUrl, {
-                        headers: { 'Authorization': AUTH_HEADER_VALUE }
-                    });
-                    
-                    if (!res.ok) {
-                        throw new Error(`Failed to fetch queue info: HTTP ${res.status}`);
-                    }
-                    
-                    const queueInfo = await res.json();
-                    
-                    if (queueInfo.executable && queueInfo.executable.number) {
-                        return queueInfo.executable.number;
-                    }
-                    
-                    if (queueInfo.cancelled) {
-                        throw new Error('Build was cancelled');
-                    }
-                    
-                    attempts++;
-                    display.textContent = `⏳ Waiting for build to start... (${attempts}/${maxAttempts})\nQueue status: ${queueInfo.why || 'In queue'}`;
-                    
-                    await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5 seconds
-                } catch (err) {
-                    throw new Error(`Error waiting for build number: ${err.message}`);
-                }
+                const res = await fetch(queueUrl, { headers: { 'Authorization': AUTH_HEADER_VALUE } });
+                if (!res.ok) throw new Error(`Failed to fetch queue info: HTTP ${res.status}`);
+
+                const queueInfo = await res.json();
+                if (queueInfo.executable && queueInfo.executable.number) return queueInfo.executable.number;
+                if (queueInfo.cancelled) throw new Error('Build was cancelled');
+
+                attempts++;
+                display.textContent = `⏳ Waiting for build to start... (${attempts}/${maxAttempts})\n` +
+                                      `Queue status: ${queueInfo.why || 'In queue'}`;
+                await delay(5000);
             }
-            
             throw new Error('Timeout waiting for build to start');
         }
 
-        // Fetch build status
         async function fetchBuildStatus(buildNumber) {
             const url = `${JENKINS_BASE}/job/${JOB_NAME}/${buildNumber}/api/json?tree=result,building,duration,timestamp`;
-            const res = await fetch(url, {
-                headers: { 'Authorization': AUTH_HEADER_VALUE }
-            });
-            
-            if (!res.ok) {
-                throw new Error(`Failed to fetch build status: HTTP ${res.status}`);
-            }
-            
+            const res = await fetch(url, { headers: { 'Authorization': AUTH_HEADER_VALUE } });
+            if (!res.ok) throw new Error(`Failed to fetch build status: HTTP ${res.status}`);
             return await res.json();
         }
 
-        // Fetch build console logs
-        async function fetchBuildConsole(buildNumber) {
-            const url = `${JENKINS_BASE}/job/${JOB_NAME}/${buildNumber}/consoleText`;
-            const res = await fetch(url, {
-                headers: { 'Authorization': AUTH_HEADER_VALUE }
-            });
-            
-            if (!res.ok) {
-                throw new Error(`Failed to fetch console logs: HTTP ${res.status}`);
-            }
-            
-            return await res.text();
-        }
-
-        // Track build to completion
-        async function trackBuildToCompletion(buildNumber, buildType) {
+        // ──────────────────── Live Status Poller ────────────────────
+        async function liveStatusPoll(buildNumber, triggerButton) {
             const display = document.getElementById('responseDisplay');
-            const trackBtn = document.getElementById(`${buildType}TrackCompletionBtn`);
-            
-            trackBtn.disabled = true;
-            trackBtn.textContent = 'Tracking...';
-            
+            triggerButton.disabled = true;
             try {
-                let attempts = 0;
-                const maxAttempts = 120; // 20 minutes with 10-second intervals
-                
-                while (attempts < maxAttempts) {
-                    const buildInfo = await fetchBuildStatus(buildNumber);
-                    
-                    if (!buildInfo.building && buildInfo.result) {
-                        // Build completed
-                        const duration = Math.round(buildInfo.duration / 1000);
-                        const status = buildInfo.result;
-                        const timestamp = new Date(buildInfo.timestamp);
-                        
-                        display.className = status === 'SUCCESS' ? 'success' : 'error';
-                        display.textContent = `🎯 Build #${buildNumber} completed!\n` +
-                            `Status: ${status}\n` +
-                            `Duration: ${duration} seconds\n` +
-                            `Finished: ${timestamp.toLocaleString()}`;
-                        
-                        if (status !== 'SUCCESS') {
-                            display.textContent += '\n\nUse "Get Console Logs" to see error details.';
-                        }
-                        
-                        trackBtn.disabled = false;
-                        trackBtn.textContent = 'Track to Completion';
-                        return;
-                    }
-                    
-                    // Build still running
-                    attempts++;
-                    const elapsed = Math.round((Date.now() - buildInfo.timestamp) / 1000);
-                    display.className = 'info';
-                    display.textContent = `⏳ Build #${buildNumber} is running...\n` +
-                        `Elapsed: ${elapsed} seconds\n` +
-                        `Check ${attempts}/${maxAttempts}`;
-                    
-                    await new Promise(resolve => setTimeout(resolve, 10000)); // Wait 10 seconds
+                while (true) {
+                    const info = await fetchBuildStatus(buildNumber);
+                    const duration = info.duration ? Math.round(info.duration / 1000) : 'N/A';
+                    const elapsed = info.timestamp ? Math.round((Date.now() - info.timestamp) / 1000) : 'N/A';
+                    const started = new Date(info.timestamp).toLocaleString();
+
+                    display.className = info.result === 'SUCCESS' ? 'success' :
+                                        info.result ? 'error' : 'info';
+                    display.textContent = `📊 Build #${buildNumber} Status:\n` +
+                                          `Result: ${info.result || 'RUNNING'}\n` +
+                                          `Building: ${info.building ? 'Yes' : 'No'}\n` +
+                                          `Elapsed: ${elapsed} seconds\n` +
+                                          `Started: ${started}`;
+
+                    if (!info.building && info.result) break; // finished
+                    await delay(5000);
                 }
-                
-                throw new Error('Timeout waiting for build completion');
             } catch (err) {
                 display.className = 'error';
-                display.textContent = `❌ Error tracking build: ${err.message}`;
-                trackBtn.disabled = false;
-                trackBtn.textContent = 'Track to Completion';
+                display.textContent = `❌ Error fetching status: ${err.message}`;
+            } finally {
+                triggerButton.disabled = false;
             }
         }
 
-        // Event listeners for Setup Partner
+        // ──────────────────── Event Listeners ────────────────────
+        // Setup Partner
         document.getElementById('setupPartnerBtn').addEventListener('click', async () => {
             await triggerJenkins({
                 LICENSE_KEY: document.getElementById('setupLicenseKey').value,
@@ -405,51 +332,13 @@
             }, 'setup');
         });
 
-        document.getElementById('setupGetStatusBtn').addEventListener('click', async () => {
+        document.getElementById('setupGetStatusBtn').addEventListener('click', async function () {
             const buildNumber = currentBuilds.setup.buildNumber;
             if (!buildNumber) return;
-            
-            const display = document.getElementById('responseDisplay');
-            try {
-                const buildInfo = await fetchBuildStatus(buildNumber);
-                const duration = buildInfo.duration ? Math.round(buildInfo.duration / 1000) : 'N/A';
-                const timestamp = new Date(buildInfo.timestamp);
-                
-                display.className = buildInfo.result === 'SUCCESS' ? 'success' : 
-                                   buildInfo.result ? 'error' : 'info';
-                display.textContent = `📊 Build #${buildNumber} Status:\n` +
-                    `Result: ${buildInfo.result || 'RUNNING'}\n` +
-                    `Building: ${buildInfo.building ? 'Yes' : 'No'}\n` +
-                    `Duration: ${duration} seconds\n` +
-                    `Started: ${timestamp.toLocaleString()}`;
-            } catch (err) {
-                display.className = 'error';
-                display.textContent = `❌ Error fetching status: ${err.message}`;
-            }
+            await liveStatusPoll(buildNumber, this);
         });
 
-        document.getElementById('setupGetErrorBtn').addEventListener('click', async () => {
-            const buildNumber = currentBuilds.setup.buildNumber;
-            if (!buildNumber) return;
-            
-            const display = document.getElementById('responseDisplay');
-            try {
-                const consoleLogs = await fetchBuildConsole(buildNumber);
-                display.className = 'info';
-                display.textContent = `📝 Console Logs for Build #${buildNumber}:\n\n${consoleLogs}`;
-            } catch (err) {
-                display.className = 'error';
-                display.textContent = `❌ Error fetching console logs: ${err.message}`;
-            }
-        });
-
-        document.getElementById('setupTrackCompletionBtn').addEventListener('click', async () => {
-            const buildNumber = currentBuilds.setup.buildNumber;
-            if (!buildNumber) return;
-            await trackBuildToCompletion(buildNumber, 'setup');
-        });
-
-        // Event listeners for Update License (similar pattern)
+        // Update License
         document.getElementById('updateLicenseBtn').addEventListener('click', async () => {
             await triggerJenkins({
                 LICENSE_KEY: document.getElementById('updateLicenseKey').value,
@@ -459,48 +348,10 @@
             }, 'update');
         });
 
-        document.getElementById('updateGetStatusBtn').addEventListener('click', async () => {
+        document.getElementById('updateGetStatusBtn').addEventListener('click', async function () {
             const buildNumber = currentBuilds.update.buildNumber;
             if (!buildNumber) return;
-            
-            const display = document.getElementById('responseDisplay');
-            try {
-                const buildInfo = await fetchBuildStatus(buildNumber);
-                const duration = buildInfo.duration ? Math.round(buildInfo.duration / 1000) : 'N/A';
-                const timestamp = new Date(buildInfo.timestamp);
-                
-                display.className = buildInfo.result === 'SUCCESS' ? 'success' : 
-                                   buildInfo.result ? 'error' : 'info';
-                display.textContent = `📊 Build #${buildNumber} Status:\n` +
-                    `Result: ${buildInfo.result || 'RUNNING'}\n` +
-                    `Building: ${buildInfo.building ? 'Yes' : 'No'}\n` +
-                    `Duration: ${duration} seconds\n` +
-                    `Started: ${timestamp.toLocaleString()}`;
-            } catch (err) {
-                display.className = 'error';
-                display.textContent = `❌ Error fetching status: ${err.message}`;
-            }
-        });
-
-        document.getElementById('updateGetErrorBtn').addEventListener('click', async () => {
-            const buildNumber = currentBuilds.update.buildNumber;
-            if (!buildNumber) return;
-            
-            const display = document.getElementById('responseDisplay');
-            try {
-                const consoleLogs = await fetchBuildConsole(buildNumber);
-                display.className = 'info';
-                display.textContent = `📝 Console Logs for Build #${buildNumber}:\n\n${consoleLogs}`;
-            } catch (err) {
-                display.className = 'error';
-                display.textContent = `❌ Error fetching console logs: ${err.message}`;
-            }
-        });
-
-        document.getElementById('updateTrackCompletionBtn').addEventListener('click', async () => {
-            const buildNumber = currentBuilds.update.buildNumber;
-            if (!buildNumber) return;
-            await trackBuildToCompletion(buildNumber, 'update');
+            await liveStatusPoll(buildNumber, this);
         });
     </script>
 </body>
