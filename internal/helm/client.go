@@ -2,7 +2,7 @@ package helm
 
 import (
 	"fmt"
-	"log"
+	// "log"
 	"os"
 	"time"
 
@@ -15,7 +15,7 @@ func NewActionConfig(namespace string) (*action.Configuration, error) {
 	settings := cli.New()
 	actionConfig := new(action.Configuration)
 
-	err := actionConfig.Init(settings.RESTClientGetter(), namespace, os.Getenv("HELM_DRIVER"), log.Printf)
+	err := actionConfig.Init(settings.RESTClientGetter(), namespace, os.Getenv("HELM_DRIVER"), func(format string, v ...interface{}) {},)
 	if (err != nil) {
 		return nil, fmt.Errorf("failed to initialize Helm action configuration for namespace '%s': %w", namespace, err)
 	}
