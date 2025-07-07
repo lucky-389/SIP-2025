@@ -32,7 +32,7 @@ func UpdateDnsTriggering(cfg *Config, ctx context.Context) error {
 			bson.M{
 				"$set": bson.M{
 					"status": bson.M{
-						"$concat": bson.A{"$status", "\nDNS mapping is successful"},
+						"$concat": bson.A{"$status", "DNS mapping is successful"},
 					},
 					"dnsTriggering": true,
 				},
