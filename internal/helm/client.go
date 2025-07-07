@@ -33,7 +33,7 @@ func NewInstallClient(actionConfig *action.Configuration, releaseName, namespace
 
 	installClient.Namespace = namespace
 	installClient.CreateNamespace = createNamespace
-	installClient.Timeout = 300 * time.Second
+	installClient.Timeout = 600 * time.Second
 	installClient.Wait = true
 	return installClient
 }
