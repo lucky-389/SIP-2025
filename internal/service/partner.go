@@ -110,21 +110,21 @@ func SetupPartner(cfg *config.Config) error {
 
 	// validate the domain
 	err := validateDomain(cfg)
-	if (err != nil) {
+	if err != nil {
 		return err
 	}
 	// validate the partner ID
 	err = validatePartnerId(cfg)
-	if (err != nil) {
+	if err != nil {
 		return err
 	}
 	// setup the path to the values.yaml file
 	err = setFilePath(cfg)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("error setting file path: %w", err)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 600*time.Second)
 	defer cancel()
 
 	// FOR TESTING ONLY
@@ -137,7 +137,7 @@ func SetupPartner(cfg *config.Config) error {
 	// FOR TESTING ONLY
 
 	_, err = helm.InstallRelease(ctx, cfg)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("error creating helm chart: %w", err)
 	}
 	log.Println("New partner created successfully")

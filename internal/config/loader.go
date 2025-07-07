@@ -95,7 +95,7 @@ func loadSystemConfig(cfg *Config, ctx context.Context) error {
 
 func LoadDeploymentConfigs(cfg *Config) error {
 
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 600*time.Second)
 	defer cancel()
 
 	err := loadCobrowseMongoURL(cfg, ctx)
@@ -119,7 +119,7 @@ func LoadDeploymentConfigs(cfg *Config) error {
 // LoadBaseConfigs loads only the essential system configurations, used to update values.yaml file
 func LoadBaseConfigs(cfg *Config) error {
 
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 600*time.Second)
 	defer cancel()
 
 	err := loadSystemConfig(cfg, ctx)

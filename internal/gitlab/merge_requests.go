@@ -21,25 +21,25 @@ type Pipeline struct {
 
 // fetches the pipelines for the given MR.
 func ListMergeRequestPipelines(cfg *config.Config, mrIID int) ([]Pipeline, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 600*time.Second)
 	defer cancel()
 
 	url := fmt.Sprintf("%s/projects/%s/merge_requests/%d/pipelines", cfg.GitlabBaseUrl, cfg.GitlabProjectID, mrIID)
 
 	resp, err := performGitlabURLRequest(ctx, cfg, "GET", url, nil)
-	if (err != nil) {
+	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
 
-	if (resp.StatusCode != http.StatusOK) {
+	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
 		return nil, fmt.Errorf("failed to list pipelines (status %s): %s", resp.Status, string(body))
 	}
 
 	var pipelines []Pipeline
 	err = json.NewDecoder(resp.Body).Decode(&pipelines)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to decode pipelines: %w", err)
 	}
 	return pipelines, nil
@@ -57,10 +57,10 @@ func waitForFirstPipeline(cfg *config.Config, mrIID int) error {
 			return fmt.Errorf("timeout waiting for pipeline on MR !%d", mrIID)
 		case <-ticker.C:
 			pls, err := ListMergeRequestPipelines(cfg, mrIID)
-			if (err != nil) {
+			if err != nil {
 				return err
 			}
-			if (len(pls) > 0) {
+			if len(pls) > 0 {
 				return nil
 			}
 		}
@@ -81,12 +81,12 @@ func waitForMerge(cfg *config.Config, mrIID int) error {
 			url := fmt.Sprintf("%s/projects/%s/merge_requests/%d", cfg.GitlabBaseUrl, cfg.GitlabProjectID, mrIID)
 
 			resp, err := performGitlabURLRequest(context.Background(), cfg, "GET", url, nil)
-			if (err != nil) {
+			if err != nil {
 				return err
 			}
 			defer resp.Body.Close()
 
-			if (resp.StatusCode != http.StatusOK) {
+			if resp.StatusCode != http.StatusOK {
 				body, _ := io.ReadAll(resp.Body)
 				return fmt.Errorf("error fetching MR !%d: status %s, body %q", mrIID, resp.Status, string(body))
 			}
@@ -96,11 +96,11 @@ func waitForMerge(cfg *config.Config, mrIID int) error {
 				MergedAt *time.Time `json:"merged_at"`
 			}
 			err = json.NewDecoder(resp.Body).Decode(&mr)
-			if (err != nil) {
+			if err != nil {
 				return fmt.Errorf("failed to decode MR !%d response: %w", mrIID, err)
 			}
 
-			if (mr.State == "merged" || mr.MergedAt != nil) {
+			if mr.State == "merged" || mr.MergedAt != nil {
 				return nil
 			}
 		}
@@ -111,43 +111,43 @@ func waitForMerge(cfg *config.Config, mrIID int) error {
 func AutoMergeMR(cfg *config.Config, sourceBranch string, mrTitle string, mrDescription string) error {
 
 	mr, err := RaiseMergeRequest(cfg, sourceBranch, cfg.GitlabBranchName, mrTitle, mrDescription)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("failed to raise merge request: %w", err)
 	}
 
 	err = waitForFirstPipeline(cfg, mr.IID)
-	if (err != nil) {
+	if err != nil {
 		return err
 	}
 
 	for {
 		mr, err = GetMergeRequest(cfg, mr.IID)
-		if (err != nil) {
+		if err != nil {
 			return err
 		}
-		if (mr.MergeStatus == "can_be_merged") {
+		if mr.MergeStatus == "can_be_merged" {
 			break
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 600*time.Second)
 	defer cancel()
 
 	url := fmt.Sprintf("%s/projects/%s/merge_requests/%d/merge?merge_when_pipeline_succeeds=true", cfg.GitlabBaseUrl, cfg.GitlabProjectID, mr.IID)
 
 	resp, err := performGitlabURLRequest(ctx, cfg, "PUT", url, nil)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("auto-merge request failed: %w", err)
 	}
 	defer resp.Body.Close()
 
-	if (resp.StatusCode >= 300) {
+	if resp.StatusCode >= 300 {
 		body, _ := io.ReadAll(resp.Body)
 		return fmt.Errorf("auto-merge failed (status %s): %s", resp.Status, string(body))
 	}
 
 	err = waitForMerge(cfg, mr.IID)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("failed to wait for merge request to be merged: %w", err)
 	}
 
@@ -156,12 +156,12 @@ func AutoMergeMR(cfg *config.Config, sourceBranch string, mrTitle string, mrDesc
 
 func GetMergeRequest(cfg *config.Config, mrIID int) (*CreateMergeRequestResponse, error) {
 
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 600*time.Second)
 	defer cancel()
 
 	url := fmt.Sprintf("%s/projects/%s/merge_requests/%d", cfg.GitlabBaseUrl, cfg.GitlabProjectID, mrIID)
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("creating merge request GET request: %w", err)
 	}
 
@@ -169,18 +169,18 @@ func GetMergeRequest(cfg *config.Config, mrIID int) (*CreateMergeRequestResponse
 	req.Header.Set("Content-Type", "application/json")
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("getting merge request: %w", err)
 	}
 	defer resp.Body.Close()
-	if (resp.StatusCode != http.StatusOK) {
+	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
 		return nil, fmt.Errorf("failed to get merge request (status %s): %s", resp.Status, string(body))
 	}
 
 	var mrResponse CreateMergeRequestResponse
 	err = json.NewDecoder(resp.Body).Decode(&mrResponse)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to decode merge request response: %w", err)
 	}
 	return &mrResponse, nil
@@ -188,7 +188,7 @@ func GetMergeRequest(cfg *config.Config, mrIID int) (*CreateMergeRequestResponse
 
 // RaiseMergeRequest creates a new merge request in GitLab.
 func RaiseMergeRequest(cfg *config.Config, sourceBranch string, targetBranch string, title string, description string) (*CreateMergeRequestResponse, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 600*time.Second)
 	defer cancel()
 
 	payload := CreateMergeRequestPayload{
@@ -203,12 +203,12 @@ func RaiseMergeRequest(cfg *config.Config, sourceBranch string, targetBranch str
 	apiURL := fmt.Sprintf("%s/projects/%s/merge_requests", cfg.GitlabBaseUrl, cfg.GitlabProjectID)
 
 	requestBody, err := json.Marshal(payload)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to marshal merge request payload: %w", err)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, "POST", apiURL, bytes.NewBuffer(requestBody))
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("error creating GitLab MR API request: %w", err)
 	}
 
@@ -217,13 +217,13 @@ func RaiseMergeRequest(cfg *config.Config, sourceBranch string, targetBranch str
 
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("error sending GitLab MR API request to %s: %w", apiURL, err)
 	}
 	defer resp.Body.Close()
 
 	bodyBytes, err := io.ReadAll(resp.Body)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to read response body from GitLab MR API: %w", err)
 	}
 
@@ -233,9 +233,9 @@ func RaiseMergeRequest(cfg *config.Config, sourceBranch string, targetBranch str
 
 	var mrResponse CreateMergeRequestResponse
 	err = json.Unmarshal(bodyBytes, &mrResponse)
-	if (err != nil) {
+	if err != nil {
 		return nil, fmt.Errorf("failed to unmarshal GitLab MR API response: %w", err)
 	}
-	
+
 	return &mrResponse, nil
 }

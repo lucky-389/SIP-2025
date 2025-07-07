@@ -17,7 +17,7 @@ func updateValuesNode(cfg *config.Config, root *yaml.Node) *yaml.Node {
 
 	// for loop to update the license key
 	for i := 0; i < len(root.Content[0].Content); i++ {
-		if (root.Content[0].Content[i].Value == "licenseKey") {
+		if root.Content[0].Content[i].Value == "licenseKey" {
 			root.Content[0].Content[i+1].Value = cfg.LicenseKey
 			break
 		}
@@ -30,26 +30,26 @@ func UpdateLicense(cfg *config.Config) error {
 
 	// validate the input values
 	err := validateDomain(cfg)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("error validating input: %w", err)
 	}
 	// setup the path to the values.yaml file
 	err = setFilePath(cfg)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("error setting file path: %w", err)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 600*time.Second)
 	defer cancel()
 
 	// Get the Yaml file from Gitlab
 	root, err := gitlab.GetValuesFileNode(cfg)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("error getting YAML file: %w", err)
 	}
 
 	// Domain check	with existing values.yaml file
-	if (("https://" + cfg.Domain) != root.Content[0].Content[3].Value) {
+	if ("https://" + cfg.Domain) != root.Content[0].Content[3].Value {
 		return fmt.Errorf("provided domain does not match the one in the values.yaml file")
 	}
 
@@ -58,13 +58,13 @@ func UpdateLicense(cfg *config.Config) error {
 
 	// Update the repository
 	err = gitlab.UpdateValuesFile(cfg, root)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("error updating the license key: %w", err)
 	}
 
 	// Update the pod with the new license key
 	_, err = helm.UpdateRelease(ctx, cfg)
-	if (err != nil) {
+	if err != nil {
 		return fmt.Errorf("error updating the live pod: %w", err)
 	}
 
