@@ -10,7 +10,7 @@ import (
 
 	"project/internal/config"
 	// FOR TESTING ONLY
-	"project/internal/gitlab"
+	// "project/internal/gitlab"
 	// FOR TESTING ONLY
 
 	"project/internal/helm"
@@ -129,12 +129,12 @@ func SetupPartner(cfg *config.Config) error {
 
 	st := time.Now()
 	// FOR TESTING ONLY
-	doc := createValuesNode(cfg)
+	// doc := createValuesNode(cfg)
 
-	err = gitlab.DeployValuesFile(cfg, doc)
-	if (err != nil) {
-		return fmt.Errorf("error in deploying values.yaml file: %w", err)
-	}
+	// err = gitlab.DeployValuesFile(cfg, doc)
+	// if (err != nil) {
+	// 	return fmt.Errorf("error in deploying values.yaml file: %w", err)
+	// }
 	// FOR TESTING ONLY
 	log.Printf("Time taken to deploy values.yaml file: %s", time.Since(st))
 	st = time.Now()
