@@ -26,11 +26,7 @@ func NewActionConfig(namespace string) (*action.Configuration, error) {
 func NewInstallClient(actionConfig *action.Configuration, releaseName, namespace string, createNamespace bool) *action.Install {
 	installClient := action.NewInstall(actionConfig)
 	installClient.ReleaseName = releaseName
-
-	// FOR TESTING ONLY
-	installClient.ReleaseName = "qa6-app1"
-	// FOR TESTING ONLY
-
+	
 	installClient.Namespace = namespace
 	installClient.CreateNamespace = createNamespace
 	installClient.Timeout = 600 * time.Second

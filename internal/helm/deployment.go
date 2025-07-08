@@ -25,10 +25,6 @@ func InstallRelease(ctx context.Context, cfg *config.Config) (*release.Release, 
 		return nil, fmt.Errorf("installation failed: %w", err)
 	}
 
-	// FOR TESTING ONLY
-	// cfg.ReleaseName += strconv.Itoa(int(time.Now().Unix()))
-	// FOR TESTING ONLY
-
 	vals, err := MergeReleaseValues(cfg)
 	if (err != nil) {
 		return nil, fmt.Errorf("installation failed: %w", err)

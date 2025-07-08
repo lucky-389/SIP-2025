@@ -24,20 +24,11 @@ func LoadChartFromPath(chartPath string) (*chart.Chart, error) {
 
 // MergeReleaseValues merges base and release-specific values.yaml files.
 func MergeReleaseValues(cfg *config.Config) (map[string]interface{}, error) {
-	
-	// FOR TESTING ONLY
-	temp := cfg.ReleaseName
-	cfg.ReleaseName = "qa6-app1"
-	// FOR TESTING ONLY
 
 	valueFiles := []string{
 		filepath.Join(cfg.HelmChartPath, "values.yaml"),
 		filepath.Join(cfg.HelmChartPath, "releases", cfg.ReleaseName, "values.yaml"),
 	}
-
-	// FOR TESTING ONLY
-	cfg.ReleaseName = temp
-	// FOR TESTING ONLY
 
 	valueOpts := &values.Options{
 		ValueFiles: valueFiles,
