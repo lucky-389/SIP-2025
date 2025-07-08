@@ -14,6 +14,9 @@ import (
 func cobrowseSetup(cfg *config.Config, ctx context.Context) error {
 
 	var err error
+
+	st := time.Now()
+
 	cfg.MongoClient, err = config.NewMongoClient(ctx, cfg.MongoDBUri)
 	if err != nil {
 		return err
@@ -28,6 +31,8 @@ func cobrowseSetup(cfg *config.Config, ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+
+	log.Printf("Cobrowse setup completed in %s\n", time.Since(st))
 
 	return nil
 }
