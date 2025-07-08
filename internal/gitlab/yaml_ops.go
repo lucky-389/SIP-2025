@@ -85,10 +85,13 @@ func DeployValuesFile(cfg *config.Config, valuesRoot *yaml.Node) error {
 	mrTitle := fmt.Sprintf("feat: Initial Cobrowse Deployment for %s", cfg.Domain)
 	mrDescription := fmt.Sprintf("This merge request adds the initial `values.yaml` configuration for the new Cobrowse partner: `%s` (Partner ID: `%s`).\n\nFile path: `%s`\n\n_Generated automatically._", cfg.Domain, cfg.PartnerId, cfg.GitlabFilePath)
 
+	st := time.Now()
+
 	err = AutoMergeMR(cfg, sourceBranch, mrTitle, mrDescription)
 	if err != nil {
 		return fmt.Errorf("failed to auto-merge %w", err)
 	}
+	log.Printf("Time taken to auto-merge MR: %s", time.Since(st))
 
 	log.Printf("New Release for the partner with partner id - %s is successfully added to gitlab", cfg.PartnerId)
 
