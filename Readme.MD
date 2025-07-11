@@ -1,6 +1,10 @@
+SIP - 2025 (Automation of Cobrwose Service for Setting up New Partner and Update License for Existing Partner)
+
+Contains just some clarifications regarding the project deployment.
+
 - fontend folder was just for project purpose, so we don't need to deploy it.
 
-- ohter files section contains three files run.sh - contains just some commands to run the project on local (no need), Jenkinsfile - contains the groovy script of Jenkins pipeline, minikube-kubeconfig - imported as secret file in Jenkins.  
+- ohter files section contains three files run.sh - contains just some commands to run the project on local (no need), Jenkinsfile - contains the groovy script of Jenkins pipeline, minikube-kubeconfig - imported as secret file in Jenkins.
 
 - - Following are the fields in the collections of MongoDB which we are using in this project.
 
