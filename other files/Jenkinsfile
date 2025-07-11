@@ -1,0 +1,126 @@
+pipeline {
+    agent {
+        docker {
+            image 'jenkins-agent-k8s:latest'
+            args  """
+                -v /var/run/docker.sock:/var/run/docker.sock \
+                --privileged \
+                --group-add 101\
+                """
+        }
+    }
+    
+    parameters {
+        string(name: 'LICENSE_KEY',   defaultValue: '', description: 'License Key for Cobrowse')
+        string(name: 'DOMAIN',        defaultValue: '', description: 'Domain to configure')
+        string(name: 'PARTNER_ID',    defaultValue: '', description: 'Partner ID (only for Setup)')
+        string(name: 'OPERATION',     defaultValue: '', description: 'Type of operation to perform')
+    }
+    
+    environment {
+        cobrowse_mongo_uri = 'mongodb+srv://girvarpatidar8955:eCoypzPCkQoAq3Lc@testcluster.nr48bck.mongodb.net/?retryWrites=true&w=majority&appName=TestCluster'
+        cobrowse_mongo_db_name = 'test'
+        cobrowse_mongo_db_url_collection = 'mongourls'
+        cobrowse_redis_url_collection = 'redisurls'
+        cobrowse_config_collection = 'configs'
+        cobrowse_logs_collection = 'logs'
+        job_id = "${env.BUILD_NUMBER}"   
+    }
+    
+    stages {
+        stage('Checkout') {
+            steps {
+                git(
+                  url:           'git@github.com:lucky-389/SIP-2025.git',
+                  branch:        'main',
+                  credentialsId: 'git-ssh-key'
+                )
+            }
+        }
+    
+        stage('Build Go App') {
+            steps {
+                sh 'go mod download'
+                sh 'go build -o my-app ./cmd'
+            }
+        }
+    
+        stage('Deploy & Run') {
+            steps {
+                withCredentials([file(credentialsId: 'minikube-kubeconfig', variable: 'KUBECONFIG_FILE')]) {
+                    sh '''
+                        export KUBECONFIG="$KUBECONFIG_FILE"
+                        export JOB_ID="${job_id}"
+                        
+                        ./my-app \
+                          --operation="${OPERATION}" \
+                          --licenseKey="${LICENSE_KEY}" \
+                          --domain="${DOMAIN}" \
+                          --partnerId="${PARTNER_ID}"
+                    '''
+                }
+            }
+        }
+
+        stage('Ingress mapping') {
+            steps {
+                withCredentials([file(credentialsId: 'minikube-kubeconfig', variable: 'KUBECONFIG_FILE')]) {
+                    sh '''
+                        export KUBECONFIG="$KUBECONFIG_FILE"
+
+                        kubectl expose deployment qa6-app1-simpleapp \
+                            --name=qa6-app1-simpleapp-svc \
+                            --port=80 \
+                            --target-port=80 \
+                            --type=NodePort \
+                            -n default || true
+
+                    '''
+                }
+            }
+        }
+
+        stage('Trigger Ingress Setup') {
+            steps {
+                script {
+                    build job: 'Sample-Job',
+                        wait: true,
+                        propagate: true
+                }
+            }
+        }
+
+        stage('Update Trigger Job Status') {
+            steps {
+                sh '''
+                    export JOB_ID="${job_id}"
+
+                    ./my-app \
+                        --operation="update-status-error" \
+                        --licenseKey="${LICENSE_KEY}" \
+                        --domain="${DOMAIN}" \
+                        --partnerId="${PARTNER_ID}"
+                '''
+            }
+        }
+
+    }
+    
+    post {
+        always {
+            script {
+                echo "🎯 Build Summary:"
+                echo "   Job ID: ${env.job_id}"
+                echo "   Operation: ${params.OPERATION}"
+                echo "   Partner ID: ${params.PARTNER_ID}"
+                echo "   Artifact URL: ${env.BUILD_URL}artifact/statusError.json"
+            }
+        }
+        success { 
+            echo '✅ All stages completed successfully!' 
+        }
+        failure { 
+            echo '❌ Pipeline failed. Check logs for details.' 
+        }
+    }
+}
